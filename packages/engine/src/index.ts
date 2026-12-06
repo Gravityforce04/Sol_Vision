@@ -8,11 +8,14 @@ export * from "./layer-b-catalysts/unstake-provider.js";
 export * from "./layer-b-catalysts/whale-provider.js";
 export * from "./layer-b-catalysts/upgrade-provider.js";
 export * from "./layer-b-catalysts/milestone-provider.js";
+export * from "./layer-b-catalysts/aggregator.js";
 
 export * from "./layer-c-attribution/window-query.js";
 export * from "./layer-c-attribution/prompt.js";
 export * from "./layer-c-attribution/attributor.js";
+export * from "./layer-c-attribution/llm-adapters.js";
 export * from "./layer-c-attribution/dna.js";
+export * from "./layer-c-attribution/decoupling.js";
 
 export * from "./solana/helius.js";
 export * from "./solana/portfolio-scanner.js";

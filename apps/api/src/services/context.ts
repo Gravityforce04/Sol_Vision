@@ -10,6 +10,19 @@ import {
   SqliteAttributionRepository,
   SqliteCacheAdapter,
 } from "@cvae/db";
+import {
+  CatalystAggregator,
+  createLlmAdapterFromEnv,
+  HeliusSolanaClient,
+  NewsShockProvider,
+  ProtocolUpgradeProvider,
+  StructuralMilestoneProvider,
+  UnstakeLiquidityProvider,
+  WhaleFlowProvider,
+  type CuratedMilestoneEntry,
+  type CuratedUpgradeEntry,
+  type LlmAdapter,
+} from "@cvae/engine";
 import type { WatchlistAsset } from "@cvae/shared";
 import { loadRootEnv } from "../env.js";
 
@@ -17,25 +30,33 @@ export interface AppContext {
   watchlist: WatchlistAsset[];
   repo: SqliteAttributionRepository;
   coingecko: CoinGeckoClient;
+  helius?: HeliusSolanaClient;
+  llm?: LlmAdapter;
+  catalysts: CatalystAggregator;
   hasCoinGeckoKey: boolean;
 }
 
 let cachedContext: AppContext | null = null;
 
-function loadWatchlist(): WatchlistAsset[] {
-  const filePath = fileURLToPath(
-    new URL("../../../../data/curated/watchlist.json", import.meta.url),
-  );
-  const parsed = JSON.parse(readFileSync(filePath, "utf-8")) as {
-    assets: WatchlistAsset[];
-  };
-  return parsed.assets;
+function readCuratedJson<T>(relativePath: string): T {
+  const filePath = fileURLToPath(new URL(relativePath, import.meta.url));
+  return JSON.parse(readFileSync(filePath, "utf-8")) as T;
 }
 
 export function getAppContext(): AppContext {
   if (cachedContext) return cachedContext;
 
   loadRootEnv();
+
+  const watchlist = readCuratedJson<{ assets: WatchlistAsset[] }>(
+    "../../../../data/curated/watchlist.json",
+  ).assets;
+  const upgrades = readCuratedJson<{ upgrades: CuratedUpgradeEntry[] }>(
+    "../../../../data/curated/protocol_upgrades.json",
+  ).upgrades;
+  const milestones = readCuratedJson<{ milestones: CuratedMilestoneEntry[] }>(
+    "../../../../data/curated/structural_milestones.json",
+  ).milestones;
 
   const defaultDbPath = fileURLToPath(
     new URL("../../../../data/cvae.sqlite", import.meta.url),
@@ -65,10 +86,45 @@ export function getAppContext(): AppContext {
     cache,
   });
 
+  const rawRpc = process.env.SOLANA_RPC_URL;
+  const heliusKey = process.env.HELIUS_API_KEY;
+  const rpcUrl =
+    rawRpc && !rawRpc.includes("your_helius_api_key")
+      ? rawRpc
+      : heliusKey && !heliusKey.startsWith("your_")
+        ? `https://mainnet.helius-rpc.com/?api-key=${heliusKey}`
+        : undefined;
+  const helius = rpcUrl ? new HeliusSolanaClient(rpcUrl) : undefined;
+
+  const llm = createLlmAdapterFromEnv(process.env);
+
+  const catalysts = new CatalystAggregator([
+    new NewsShockProvider({
+      coingecko,
+      watchlist,
+      cryptopanicApiKey: process.env.CRYPTOPANIC_API_KEY || undefined,
+      enableRss: true,
+    }),
+    new UnstakeLiquidityProvider(
+      helius,
+      process.env.DEFILLAMA_API_BASE_URL || "https://api.llama.fi",
+    ),
+    new WhaleFlowProvider(coingecko),
+    new ProtocolUpgradeProvider(
+      upgrades,
+      process.env.GITHUB_TOKEN || undefined,
+      true,
+    ),
+    new StructuralMilestoneProvider(milestones),
+  ]);
+
   cachedContext = {
-    watchlist: loadWatchlist(),
+    watchlist,
     repo,
     coingecko,
+    helius,
+    llm,
+    catalysts,
     hasCoinGeckoKey: apiKey.length > 0 && !apiKey.startsWith("your_"),
   };
 

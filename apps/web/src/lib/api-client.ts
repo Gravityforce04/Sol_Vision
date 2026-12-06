@@ -1,12 +1,89 @@
-const API_BASE =
+import type {
+  AttributedAnomaly,
+  CrossAssetDecouplingEvent,
+  MarketSnapshot,
+  OhlcvCandle,
+  RollingVolatilityStats,
+  SolanaPortfolioScanResult,
+  UpcomingRiskEvent,
+  VolatilityDnaProfile,
+  VolatilityWindow,
+  WatchlistAsset,
+} from "@cvae/shared";
+
+export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
-export async function fetchApi<T>(path: string): Promise<T> {
+export interface ScreenerAssetRow extends WatchlistAsset {
+  market: MarketSnapshot | null;
+  latestAttribution: AttributedAnomaly | null;
+}
+
+export interface ScreenerResponse {
+  attribution: string;
+  lastSyncedAt: string | null;
+  count: number;
+  assets: ScreenerAssetRow[];
+}
+
+export interface AssetVolatilityResponse {
+  asset: WatchlistAsset;
+  window: VolatilityWindow;
+  attribution: string;
+  stats: RollingVolatilityStats | null;
+  candles: OhlcvCandle[];
+  anomalies: AttributedAnomaly[];
+}
+
+export interface DecouplingRadarResponse {
+  attribution: string;
+  count: number;
+  decouplingEvents: CrossAssetDecouplingEvent[];
+}
+
+export interface UpcomingRadarResponse {
+  attribution: string;
+  count: number;
+  events: UpcomingRiskEvent[];
+}
+
+export interface EventLookupResponse {
+  attribution: string;
+  item: AttributedAnomaly;
+}
+
+export async function fetchApi<T>(
+  path: string,
+  init?: RequestInit,
+): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     cache: "no-store",
+    ...init,
   });
   if (!res.ok) {
-    throw new Error(`API request failed (${res.status}) for ${path}`);
+    const body = await res.text().catch(() => "");
+    throw new Error(`API ${res.status} on ${path}: ${body.slice(0, 180)}`);
   }
   return (await res.json()) as T;
 }
+
+export function formatUsd(value?: number | null): string {
+  if (value === undefined || value === null || Number.isNaN(value)) return "—";
+  if (value >= 1_000_000_000) return `$${(value / 1_000_000_000).toFixed(2)}B`;
+  if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(2)}M`;
+  if (value >= 1_000) return `$${value.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+  if (value >= 1) return `$${value.toFixed(2)}`;
+  if (value >= 0.01) return `$${value.toFixed(4)}`;
+  return `$${value.toFixed(6)}`;
+}
+
+export function formatPct(value?: number | null): string {
+  if (value === undefined || value === null || Number.isNaN(value)) return "—";
+  const sign = value > 0 ? "+" : "";
+  return `${sign}${value.toFixed(2)}%`;
+}
+
+export type {
+  SolanaPortfolioScanResult,
+  VolatilityDnaProfile,
+};

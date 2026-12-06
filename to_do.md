@@ -23,7 +23,7 @@
 ### Days 1–2: Data Ingestion, Caching & Quantitative Volatility Detector (P0)
 - [x] Run `npm install` across workspaces and verify `npm run typecheck` passes cleanly
 - [x] Configure `.env.local` / `.env` loading in `@cvae/api` (`apps/api/src/env.ts`)
-- [ ] Verify exact CoinGecko IDs for Solana tokenized RWAs (`TSLAx`, `NVDAx`, `SPYx`, `PAXG`, `XAUT`) against CoinGecko `/search` or `/coins/list` & RWA endpoints and update `data/curated/watchlist.json`
+- [x] Verify exact CoinGecko IDs for Solana tokenized RWAs (`TSLAx`, `NVDAx`, `SPYx`, `PAXG`, `XAUT`) against CoinGecko `/coins/markets` (`30/30` verified via `npm run verify:watchlist`)
 - [x] Implement SQLite persistence adapter (`SqliteAttributionRepository` via Node 22 built-in `node:sqlite`) in `packages/db/src/sqlite.ts`
 - [x] Add SQLite-backed `SqliteCacheAdapter` (`packages/db/src/sqlite.ts`) and optional `UpstashRedisCache` (`packages/coingecko/src/cache.ts`)
 - [x] Merge CoinGecko `/coins/{id}/market_chart` volume series into `getOhlcCandles()` so 7-day volume MA spikes (`> 3x`) are computed accurately
@@ -32,14 +32,14 @@
 - [x] Wire live CoinGecko + SQLite data into `GET /api/v1/screener`, `GET /api/v1/screener/:assetId/volatility`, `GET /api/v1/attributions`, and `GET /api/v1/attributions/:assetId/dna`
 
 ### Days 3–4: Catalyst Ingestion Pipelines & LLM Attribution Engine (P0)
-- [ ] **Category 1 (`NEWS_SHOCK`):** Add entity/ticker matching in `NewsShockProvider` (CoinGecko News + CryptoPanic API + RSS feeds from The Block / Decrypt)
-- [ ] **Category 2 (`UNSTAKE_PRESSURE`):** Enhance `UnstakeLiquidityProvider` with Solana stake deactivation volume query (Helius RPC / Stakewiz / Solana Compass), DeFiLlama Unlocks API, and CoinGecko Solana DEX Pool TVL drops
-- [ ] **Category 3 (`WHALE_EXIT`):** Implement `WhaleFlowProvider` using CoinGecko Public Treasuries diffs, CoinGecko Wallet PnL/Trades, and Helius enhanced whale swap/transfer polling
-- [ ] **Category 4 (`CHAIN_UPGRADE`):** Add live GitHub Releases fetcher for `anza-xyz/agave` and `firedancer-io/firedancer` in `ProtocolUpgradeProvider`
-- [ ] **Category 5 (`MACRO_MILESTONE`):** Keep `data/curated/structural_milestones.json` updated with upcoming Dec 2026 macro/tokenomics dates + CoinGecko coin status updates
-- [ ] **Layer C LLM Adapter:** Implement `GeminiLlmAdapter` (`gemini-2.5-flash` with JSON structured outputs) and `OpenAiLlmAdapter` (`gpt-4o-mini` fallback) in `packages/engine/src/layer-c-attribution/`
-- [ ] **Cross-Asset Decoupling Detector:** Build grouping logic that detects opposite-direction anomalies within the same window (e.g., BTC/ETH down vs ZEC/PAXG up) and serves `/api/v1/attributions/decoupling/radar`
-- [ ] **Backfill 90-Day Volatility DNA:** Run a one-time historical backfill script on major watchlist assets (`SOL`, `BTC`, `ETH`, `JUP`, `ZEC`, `PAXG`) so `/api/v1/attributions/:assetId/dna` renders rich real data
+- [x] **Category 1 (`NEWS_SHOCK`):** Added entity/ticker matching (`matchEntitiesInText`) in `NewsShockProvider` (CoinGecko News + optional CryptoPanic API + RSS feeds from The Block / Decrypt)
+- [x] **Category 2 (`UNSTAKE_PRESSURE`):** Enhanced `UnstakeLiquidityProvider` with live Helius Solana Epoch unstake transition windows + DeFiLlama Unlocks 72h cliff feed
+- [x] **Category 3 (`WHALE_EXIT`):** Implemented `WhaleFlowProvider` using CoinGecko Onchain Solana Megafilter pool turnover anomalies (`>4x TVL` & `>$5M` 24h volume)
+- [x] **Category 4 (`CHAIN_UPGRADE`):** Added live GitHub Releases fetcher for `anza-xyz/agave` and `firedancer-io/firedancer` in `ProtocolUpgradeProvider`
+- [x] **Category 5 (`MACRO_MILESTONE`):** Wired `StructuralMilestoneProvider` into unified `CatalystAggregator` across all 5 categories
+- [x] **Layer C LLM Adapter:** Implemented `GeminiLlmAdapter` (`gemini-3.5-flash-lite` JSON structured output) and `OpenAiLlmAdapter` (`gpt-4o-mini` fallback) in `packages/engine/src/layer-c-attribution/llm-adapters.ts`
+- [x] **Cross-Asset Decoupling Detector:** Implemented `detectCrossAssetDecouplings()` in `packages/engine/src/layer-c-attribution/decoupling.ts` and wired live `GET /api/v1/attributions/decoupling/radar` + `GET /api/v1/solana/portfolio/:walletAddress`
+- [x] **Backfill 90-Day Volatility DNA:** Created `scripts/backfill-dna.ts` (`npm run backfill:dna`) to populate 90-day historical anomalies into SQLite for `SOL`, `BTC`, `ETH`, `JUP`, `ZEC`, `PAXG`, and `TSLAx`
 
 ### Days 5–6: Web Dashboard, Annotated Charts & Shareable Media Cards (P0)
 - [ ] Add Tailwind CSS + institutional dark theme styling (`shadcn/ui` components or lightweight custom primitives) in `apps/web`

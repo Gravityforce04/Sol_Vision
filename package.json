@@ -17,6 +17,8 @@
     "dev:mcp": "npm run dev --workspace=@cvae/mcp-server",
     "dev:extension": "npm run dev --workspace=@cvae/extension",
     "verify:keys": "tsx scripts/verify-connections.ts",
+    "verify:watchlist": "tsx scripts/verify-watchlist.ts",
+    "backfill:dna": "tsx scripts/backfill-dna.ts",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",

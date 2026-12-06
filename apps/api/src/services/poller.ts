@@ -1,16 +1,9 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import {
   attributeVolatilityAnomaly,
   detectVolatilityAnomaly,
-  ProtocolUpgradeProvider,
-  StructuralMilestoneProvider,
-  type CuratedMilestoneEntry,
-  type CuratedUpgradeEntry,
 } from "@cvae/engine";
 import type {
   OhlcvCandle,
-  RawCatalystEvent,
   VolatilityWindow,
   WatchlistAsset,
 } from "@cvae/shared";
@@ -19,7 +12,9 @@ import type { AppContext } from "./context.js";
 export interface PollRunSummary {
   window: VolatilityWindow;
   scannedAssets: number;
+  catalystsIngested: number;
   anomaliesDetected: number;
+  llmModel: string;
   errors: Array<{ assetId: string; message: string }>;
   completedAt: string;
 }
@@ -31,38 +26,11 @@ const WINDOW_TO_DAYS: Record<VolatilityWindow, 1 | 7 | 14 | 30> = {
   "24h": 30,
 };
 
-function loadCuratedCatalysts(): Promise<RawCatalystEvent[]> {
-  const upgradesPath = fileURLToPath(
-    new URL("../../../../data/curated/protocol_upgrades.json", import.meta.url),
-  );
-  const milestonesPath = fileURLToPath(
-    new URL(
-      "../../../../data/curated/structural_milestones.json",
-      import.meta.url,
-    ),
-  );
-
-  const upgrades = (
-    JSON.parse(readFileSync(upgradesPath, "utf-8")) as {
-      upgrades: CuratedUpgradeEntry[];
-    }
-  ).upgrades;
-  const milestones = (
-    JSON.parse(readFileSync(milestonesPath, "utf-8")) as {
-      milestones: CuratedMilestoneEntry[];
-    }
-  ).milestones;
-
-  return Promise.all([
-    new ProtocolUpgradeProvider(upgrades).fetchRecentEvents(),
-    new StructuralMilestoneProvider(milestones).fetchRecentEvents(),
-  ]).then(([u, m]) => [...u, ...m]);
-}
-
 /**
- * Background polling worker for Layer A (Quantitative Volatility Detection).
- * Polls CoinGecko Analyst API on a 5m (15m/1h) and 60m (4h/24h) cadence,
- * persisting OHLCV candles, snapshots, and detected anomalies into SQLite.
+ * Background polling worker for Layers A, B, and C:
+ * 1. Fetches CoinGecko Analyst API market snapshots & volume-merged OHLCV candles.
+ * 2. Runs all 5 Layer B catalyst providers (News, Unstake, Whale, Upgrade, Milestone).
+ * 3. Runs Layer A anomaly detection + Layer C grounded LLM attribution (Gemini / fallback).
  */
 export class VolatilityPoller {
   private intradayTimer: ReturnType<typeof setInterval> | null = null;
@@ -74,7 +42,6 @@ export class VolatilityPoller {
   async pollMarketSnapshots(): Promise<number> {
     const coinIds = this.ctx.watchlist.map((a) => a.coingeckoId);
     const snapshots = await this.ctx.coingecko.getMarketSnapshots(coinIds);
-    // Map CoinGecko IDs back to internal watchlist asset IDs
     const cgToAssetId = new Map(
       this.ctx.watchlist.map((a) => [a.coingeckoId, a.id]),
     );
@@ -98,8 +65,10 @@ export class VolatilityPoller {
 
     const errors: Array<{ assetId: string; message: string }> = [];
     const candleCache = new Map<string, OhlcvCandle[]>();
-    const curatedEvents = await loadCuratedCatalysts();
-    await this.ctx.repo.saveCatalystEvents(curatedEvents);
+
+    // Ingest fresh Layer B catalyst events across all 5 categories
+    const liveCatalysts = await this.ctx.catalysts.fetchAllRecentEvents();
+    await this.ctx.repo.saveCatalystEvents(liveCatalysts);
 
     // Pre-fetch benchmark candles once per poll cycle
     const benchmarkIds = [...new Set(assets.map((a) => a.benchmarkId))];
@@ -147,7 +116,8 @@ export class VolatilityPoller {
           const attribution = await attributeVolatilityAnomaly({
             anomaly,
             chain: asset.chain,
-            catalystEvents: curatedEvents,
+            catalystEvents: liveCatalysts,
+            llm: this.ctx.llm,
           });
           await this.ctx.repo.saveAttributedAnomaly({ anomaly, attribution });
           anomaliesDetected += 1;
@@ -164,7 +134,9 @@ export class VolatilityPoller {
     return {
       window,
       scannedAssets: assets.length,
+      catalystsIngested: liveCatalysts.length,
       anomaliesDetected,
+      llmModel: this.ctx.llm?.modelName ?? "heuristic-ranker-fallback",
       errors,
       completedAt: this.lastSyncedAt,
     };
@@ -173,12 +145,11 @@ export class VolatilityPoller {
   start(): void {
     if (!this.ctx.hasCoinGeckoKey) {
       console.warn(
-        "[cvae-poller] COINGECKO_API_KEY not configured — background polling paused (use POST /api/v1/screener/sync once configured).",
+        "[cvae-poller] COINGECKO_API_KEY not configured — background polling paused.",
       );
       return;
     }
 
-    // Immediate startup snapshot + 1h volatility scan
     void this.pollMarketSnapshots().catch((err) =>
       console.error("[cvae-poller] Snapshot sync failed:", err),
     );
@@ -186,7 +157,6 @@ export class VolatilityPoller {
       console.error("[cvae-poller] Initial 1h scan failed:", err),
     );
 
-    // Every 5 minutes: snapshots + 15m/1h windows
     this.intradayTimer = setInterval(() => {
       void this.pollMarketSnapshots().catch((err) =>
         console.error("[cvae-poller] 5m snapshot error:", err),
@@ -196,7 +166,6 @@ export class VolatilityPoller {
       );
     }, 5 * 60 * 1000);
 
-    // Every 60 minutes: 4h & 24h windows
     this.macroTimer = setInterval(() => {
       void this.pollVolatilityWindow("4h").catch((err) =>
         console.error("[cvae-poller] 60m 4h-window error:", err),
