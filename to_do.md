@@ -42,14 +42,16 @@
 - [x] **Backfill 90-Day Volatility DNA:** Created `scripts/backfill-dna.ts` (`npm run backfill:dna`) to populate 90-day historical anomalies into SQLite for `SOL`, `BTC`, `ETH`, `JUP`, `ZEC`, `PAXG`, and `TSLAx`
 
 ### Days 5–6: Web Dashboard, Annotated Charts & Shareable Media Cards (P0)
-- [ ] Add Tailwind CSS + institutional dark theme styling (`shadcn/ui` components or lightweight custom primitives) in `apps/web`
-- [ ] Build interactive **Screener Table** on `/` with category tabs (`All`, `Solana`, `Major Crypto`, `Tokenized RWAs`), Z-score heatmap badges, 24h volume ratio, primary catalyst pill, and confidence meter
-- [ ] Build **Cross-Asset Decoupling Radar** widget on `/` showing narrative winners vs. losers
-- [ ] Integrate **TradingView Lightweight Charts** on `/assets/[id]` with clickable **Catalyst Markers/Pins** directly on anomaly candles + side drawer showing source links & grounded 1-sentence explanation
-- [ ] Build **Volatility DNA** visual bar/donut breakdown chart on `/assets/[id]`
-- [ ] Build **72-Hour Forward Catalyst Risk Radar** UI on `/radar` with live Solana Epoch countdown progress bar
-- [ ] Integrate `@solana/wallet-adapter-react` (Phantom / Solflare) + `"Scan My Solana Wallet"` view wired to `GET /api/v1/solana/portfolio/:walletAddress`
-- [ ] Build **Shareable "Volatility Story" Card** on `/embed/[eventId]` with PNG export (`html-to-image` or `@vercel/og`) and copyable `<iframe>` snippet
+- [x] Added institutional dark theme design system (`apps/web/src/app/globals.css`) and typed API client (`apps/web/src/lib/api-client.ts`)
+- [x] Built interactive **Screener Table** on `/` (`ScreenerClient.tsx`) with category tabs (`All`, `Solana`, `Major Crypto`, `Tokenized RWAs`, `My Solana Wallet`), search filter, Z-score heatmap pills, catalyst badges, and live `"Sync Live Volatility"` button
+- [x] Built **Cross-Asset Decoupling Radar** banner on `/` showing simultaneous narrative winners vs. losers
+- [x] Integrated **TradingView Lightweight Charts** (`VolatilityChart.tsx`) on `/assets/[id]` with timeframe switcher (`15m`/`1h`/`4h`/`24h`) and clickable **Catalyst Markers** pinned directly onto anomaly candles + Catalyst Timeline
+- [x] Built **90-Day Volatility DNA** stacked horizontal bar & breakdown panel on `/assets/[id]`
+- [x] Built **72-Hour Forward Catalyst Risk Radar** UI on `/radar` (`RadarClient.tsx`) with live Solana Epoch countdown progress bar and chain filters
+- [x] Built **Solana Wallet Portfolio Catalyst Scanner** tab on `/` supporting Phantom/Solflare connect (`window.solana` / `window.solflare`) or manual address scan wired to `GET /api/v1/solana/portfolio/:walletAddress`
+- [x] Built **Shareable "Volatility Story" Card** on `/embed/[eventId]` (`StoryCardClient.tsx`) with 1200×630 HTML5 Canvas **Download PNG** export and copyable `<iframe>` embed snippet
+- [x] Built **Major CoinGecko News & Token Impact Explorer** on `/news` (`NewsImpactClient.tsx` + `GET /api/v1/news/impact`) showing multi-page CoinGecko News + Macro RSS, Global Market Cap & DeFi TVL 7d liquidity regime, thematic shock tags (Quantum/ECC/RSA, AI/NVDA, DeFi TVL Drain, Macro), and affected token 24h/7d impacts below every headline
+- [x] Fixed SQLite root-path split (`data/cvae.sqlite` vs `apps/api/data/cvae.sqlite`) and upgraded `npm run backfill:dna` to use 90 true daily candles + multi-regime shock thresholds (`>=3.5%` RWA / `>=5%` crypto / 3-day drawdowns)
 
 ### Days 7–8: Browser Extension, MCP Server & Alert Webhooks (P1)
 - [ ] Configure **WXT** (or Vite + CRXJS) build pipeline for `apps/extension` so the extension loads cleanly in Chrome (`chrome://extensions`)
@@ -70,3 +72,25 @@
   3. Chrome Browser Extension working live on DexScreener / X
   4. Connecting a Solana wallet to scan SPL portfolio catalysts + 72h Solana Epoch Risk Radar
 - [ ] Submit project to Superteam Earn before **December 15, 2026**
+
+---
+
+## Recommendations, Accuracy Upgrades & Potential Improvements
+
+Actionable upgrades to maximize attribution accuracy, macro awareness, and hackathon judging impact:
+
+### 1. Attribution Accuracy & Multi-Day Macro Shocks (High Impact)
+- **Historical News Archive for 90-Day Backfill:** CoinGecko `/news` returns recent headlines (~last few days), so 30–90 day historical spikes during `backfill:dna` currently fall back to `MARKET_BETA` or `UNATTRIBUTED` unless a historical news/event dataset is indexed. **Upgrade:** Query CryptoPanic historical posts or GDELT / Messari / curated 90-day macro shock registry (e.g., CPI dates, FOMC decisions, major quantum/security headlines, Solana epoch shocks) so 90-day Volatility DNA has rich historical labels across all 5 categories.
+- **Derivatives & Liquidation Cascade Signals (CoinGecko `/derivatives` + Open Interest):** Large multi-day crypto drops (>15% TVL/liquidity) are almost always accelerated by perp funding-rate flips and long liquidation cascades. **Upgrade:** Ingest CoinGecko `/derivatives/exchanges` & Hyperliquid/Binance OI changes so Layer B can distinguish *"Quantum FUD sparked selloff, amplified by $X00M perp liquidations"*.
+- **Per-Chain & Per-Protocol TVL Contraction Tracking:** Currently DeFiLlama monitors global DeFi TVL (`-5%` 7d threshold). **Upgrade:** Also poll `https://api.llama.fi/v2/historicalChainTvl/Solana` and top Solana protocol TVLs (Jito, Kamino, Jupiter, Raydium, Drift) to isolate Solana-specific liquidity drains from Ethereum/global drains.
+- **Gemini Semantic Clustering Across Multi-Page News:** Instead of attributing each spike using only top keyword hits, run a periodic (every 30m) **Gemini Macro Narrative Summarizer** over the last 48h of CoinGecko News to synthesize the top 3 active market narratives (e.g., *"1. Quantum ECC/RSA Cryptographic Threat, 2. NVDA/AI Equity Selloff (-7.8%), 3. DeFi Liquidity Contraction"*) and inject those active narratives into every Layer C attribution prompt.
+
+### 2. RWA / Tokenized Equities Realism (Solana xStocks Edge)
+- **US Equity Market-Hours Awareness (NYSE / NASDAQ):** Tokenized stocks (`NVDAx`, `TSLAx`, `SPYx`) trade 24/7 on Solana DEXs, but their biggest price gaps occur at US market open (9:30 AM ET), earnings releases, and Friday close (4:00 PM ET) — with thinner liquidity over weekends. **Upgrade:** Tag weekend vs. US market-hours moves and compute **Tokenized RWA vs. Underlying Equity Basis Spread** (comparing Solana `NVDAx` price vs. CoinGecko traditional equity reference `nvidia`) to detect on-chain depegs or weekend panic pricing.
+- **Earnings & Macroeconomic Calendar Feed:** Add earnings dates for NVDA/TSLA/AAPL and US CPI/NFP/FOMC timestamps directly into the 72-Hour Forward Risk Radar.
+
+### 3. Solana-Native & Judging Standouts
+- **Live Solana Deactivating Stake Amount (SOL + USD):** Upgrade `UnstakeLiquidityProvider` beyond epoch countdown % to report exact **deactivating SOL stake volume** queued for the upcoming epoch boundary (via Helius stake account RPC or Stakewiz API) so traders know *how many million dollars* of SOL unlock at epoch end.
+- **Interactive Chart Marker Click → Drawer Sync:** Wire TradingView Lightweight Charts `subscribeClick` on `/assets/[id]` so clicking a marker directly on a candlestick scrolls to and expands the corresponding attribution card + source links in the Catalyst Timeline.
+- **Clean Up Legacy Duplicate DB:** After restarting `npm run dev:api`, you can safely delete the old unused `apps/api/data/cvae.sqlite*` files (now that both scripts and API use the unified root `data/cvae.sqlite`).
+

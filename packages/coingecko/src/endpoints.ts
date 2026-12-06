@@ -1,5 +1,6 @@
 export const COINGECKO_ENDPOINTS = {
   PING: "/ping",
+  GLOBAL: "/global",
   COINS_MARKETS: "/coins/markets",
   COIN_OHLC: (id: string) => `/coins/${encodeURIComponent(id)}/ohlc`,
   COIN_MARKET_CHART: (id: string) => `/coins/${encodeURIComponent(id)}/market_chart`,

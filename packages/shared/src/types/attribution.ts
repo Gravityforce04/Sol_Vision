@@ -65,3 +65,40 @@ export interface SolanaPortfolioScanResult {
   holdings: SolanaWalletHoldingRisk[];
   activeCatalystAlerts: number;
 }
+
+export interface AffectedTokenImpact {
+  assetId: string;
+  symbol: string;
+  name: string;
+  category: "solana_token" | "major_crypto" | "tokenized_rwa";
+  priceUsd: number | null;
+  change1hPct?: number;
+  change24hPct?: number;
+  change7dPct?: number;
+  expectedDirection: "bullish" | "bearish" | "volatile";
+}
+
+export interface NewsWithTokenImpact {
+  id: string;
+  title: string;
+  summary: string;
+  sourceName: string;
+  sourceUrl?: string;
+  sourceType: string;
+  occurredAt: string;
+  themeId: string;
+  themeLabel: string;
+  themeColorHex: string;
+  impactBrief: string;
+  affectedTokens: AffectedTokenImpact[];
+}
+
+export interface GlobalMarketRegime {
+  totalMarketCapUsd?: number;
+  marketCapChange24hPct?: number;
+  totalVolume24hUsd?: number;
+  btcDominancePct?: number;
+  defiTvlUsd?: number;
+  defiTvlChange7dPct?: number;
+  updatedAt: string;
+}

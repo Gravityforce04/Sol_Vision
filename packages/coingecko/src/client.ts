@@ -19,9 +19,20 @@ interface CoinGeckoMarketRow {
   current_price: number;
   price_change_percentage_1h_in_currency?: number | null;
   price_change_percentage_24h?: number | null;
+  price_change_percentage_7d_in_currency?: number | null;
   total_volume: number;
   market_cap?: number | null;
   last_updated: string;
+}
+
+export interface CoinGeckoGlobalResponse {
+  data?: {
+    total_market_cap?: Record<string, number>;
+    total_volume?: Record<string, number>;
+    market_cap_percentage?: Record<string, number>;
+    market_cap_change_percentage_24h_usd?: number;
+    updated_at?: number;
+  };
 }
 
 export interface CoinGeckoNewsItem {
@@ -106,7 +117,7 @@ export class CoinGeckoClient {
       {
         vs_currency: "usd",
         ids: coinIds.join(","),
-        price_change_percentage: "1h,24h",
+        price_change_percentage: "1h,24h,7d",
         per_page: Math.min(250, coinIds.length),
       },
       COINGECKO_CACHE_TTL_MS.MARKETS,
@@ -118,6 +129,7 @@ export class CoinGeckoClient {
       priceUsd: row.current_price,
       change1hPct: row.price_change_percentage_1h_in_currency ?? undefined,
       change24hPct: row.price_change_percentage_24h ?? 0,
+      change7dPct: row.price_change_percentage_7d_in_currency ?? undefined,
       volume24hUsd: row.total_volume,
       marketCapUsd: row.market_cap ?? undefined,
       updatedAt: row.last_updated,
@@ -206,6 +218,50 @@ export class CoinGeckoClient {
   }
 
   /**
+   * Fetch true daily candles (90 points for 90 days) via `/coins/{id}/market_chart?interval=daily`
+   * so 90-day Volatility DNA analysis isn't limited to CoinGecko `/ohlc`'s coarse 4-day buckets.
+   */
+  async getDailyCandles(coinId: string, days = 90): Promise<OhlcvCandle[]> {
+    const chart = await this.request<CoinGeckoMarketChartResponse>(
+      COINGECKO_ENDPOINTS.COIN_MARKET_CHART(coinId),
+      { vs_currency: "usd", days, interval: "daily" },
+      COINGECKO_CACHE_TTL_MS.OHLCV_HISTORICAL,
+    );
+
+    const prices = chart.prices ?? [];
+    const volumes = chart.total_volumes ?? [];
+    const candles: OhlcvCandle[] = [];
+
+    for (let i = 0; i < prices.length; i++) {
+      const [timestamp, close] = prices[i]!;
+      const open = i > 0 ? prices[i - 1]![1] : close;
+      const high = Math.max(open, close);
+      const low = Math.min(open, close);
+      candles.push({
+        timestamp,
+        open,
+        high,
+        low,
+        close,
+        volume: findNearestVolume(volumes, timestamp),
+      });
+    }
+
+    return candles;
+  }
+
+  /**
+   * Fetch global crypto market metrics (total market cap, 24h change, BTC dominance, 24h volume).
+   */
+  async getGlobalMarketData(): Promise<CoinGeckoGlobalResponse> {
+    return this.request<CoinGeckoGlobalResponse>(
+      COINGECKO_ENDPOINTS.GLOBAL,
+      {},
+      COINGECKO_CACHE_TTL_MS.MARKETS,
+    );
+  }
+
+  /**
    * Fetch CoinGecko News articles for Layer B News & Macro Shock attribution.
    */
   async getNews(page = 1): Promise<{ data?: CoinGeckoNewsItem[] }> {
@@ -214,6 +270,23 @@ export class CoinGeckoClient {
       { page },
       COINGECKO_CACHE_TTL_MS.CATALYST_FEEDS,
     );
+  }
+
+  /**
+   * Fetch multiple pages of CoinGecko News (deduplicated) for broad thematic & macro coverage.
+   */
+  async getNewsMultiPage(pages = 3): Promise<CoinGeckoNewsItem[]> {
+    const settled = await Promise.allSettled(
+      Array.from({ length: pages }, (_, i) => this.getNews(i + 1)),
+    );
+    const seen = new Map<string, CoinGeckoNewsItem>();
+    for (const res of settled) {
+      if (res.status !== "fulfilled") continue;
+      for (const item of res.value.data ?? []) {
+        seen.set(item.id, item);
+      }
+    }
+    return [...seen.values()].sort((a, b) => b.created_at - a.created_at);
   }
 }
 

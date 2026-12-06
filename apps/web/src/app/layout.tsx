@@ -33,6 +33,7 @@ export default function RootLayout({
             </Link>
             <nav style={{ display: "flex", gap: "16px", color: "var(--muted)", fontSize: "0.9rem" }}>
               <Link href="/">Screener</Link>
+              <Link href="/news">News Impact</Link>
               <Link href="/radar">72h Risk Radar</Link>
               <Link href="/assets/solana">SOL Deep Dive</Link>
             </nav>

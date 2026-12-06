@@ -39,7 +39,7 @@ export interface AnomalyEvent {
   realizedVolatilityPct: number;
   volumeRatioVs7dMa: number;
   severity: AnomalySeverity;
-  triggerReason: "z_score" | "volume_spike" | "both";
+  triggerReason: "z_score" | "volume_spike" | "both" | "price_shock" | "multi_day_regime";
   divergence: CrossAssetDivergence;
 }
 

@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   CoinGeckoClient,
@@ -58,10 +59,20 @@ export function getAppContext(): AppContext {
     "../../../../data/curated/structural_milestones.json",
   ).milestones;
 
-  const defaultDbPath = fileURLToPath(
-    new URL("../../../../data/cvae.sqlite", import.meta.url),
-  );
-  const db = openSqliteDatabase(process.env.DATABASE_URL ?? defaultDbPath);
+  const repoRoot = fileURLToPath(new URL("../../../../", import.meta.url));
+  const rawDbUrl = process.env.DATABASE_URL;
+  let resolvedDbPath = resolve(repoRoot, "data/cvae.sqlite");
+  if (rawDbUrl) {
+    const stripped = rawDbUrl.startsWith("file:") ? rawDbUrl.slice(5) : rawDbUrl;
+    if (stripped === ":memory:") {
+      resolvedDbPath = ":memory:";
+    } else {
+      resolvedDbPath = isAbsolute(stripped)
+        ? stripped
+        : resolve(repoRoot, stripped);
+    }
+  }
+  const db = openSqliteDatabase(resolvedDbPath);
   const repo = new SqliteAttributionRepository(db);
 
   let cache: CacheAdapter;

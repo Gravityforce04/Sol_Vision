@@ -34,6 +34,12 @@ export function openSqliteDatabase(databaseUrl?: string): DatabaseSync {
   const schemaPath = fileURLToPath(new URL("./schema.sql", import.meta.url));
   const schemaSql = readFileSync(schemaPath, "utf-8");
   db.exec(schemaSql);
+  // Idempotent migration for existing SQLite databases created before change_7d_pct
+  try {
+    db.exec("ALTER TABLE market_snapshots ADD COLUMN change_7d_pct REAL;");
+  } catch {
+    // Column already exists
+  }
   return db;
 }
 
@@ -379,13 +385,14 @@ export class SqliteAttributionRepository implements AttributionRepository {
   async saveMarketSnapshots(snapshots: MarketSnapshot[]): Promise<void> {
     const stmt = this.db.prepare(
       `INSERT INTO market_snapshots (
-        asset_id, symbol, price_usd, change_1h_pct, change_24h_pct,
+        asset_id, symbol, price_usd, change_1h_pct, change_24h_pct, change_7d_pct,
         volume_24h_usd, market_cap_usd, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(asset_id) DO UPDATE SET
         price_usd = excluded.price_usd,
         change_1h_pct = excluded.change_1h_pct,
         change_24h_pct = excluded.change_24h_pct,
+        change_7d_pct = excluded.change_7d_pct,
         volume_24h_usd = excluded.volume_24h_usd,
         market_cap_usd = excluded.market_cap_usd,
         updated_at = excluded.updated_at`,
@@ -398,6 +405,7 @@ export class SqliteAttributionRepository implements AttributionRepository {
         snap.priceUsd,
         snap.change1hPct ?? null,
         snap.change24hPct,
+        snap.change7dPct ?? null,
         snap.volume24hUsd,
         snap.marketCapUsd ?? null,
         snap.updatedAt,
@@ -414,6 +422,7 @@ export class SqliteAttributionRepository implements AttributionRepository {
       price_usd: number;
       change_1h_pct: number | null;
       change_24h_pct: number;
+      change_7d_pct: number | null;
       volume_24h_usd: number;
       market_cap_usd: number | null;
       updated_at: string;
@@ -425,6 +434,7 @@ export class SqliteAttributionRepository implements AttributionRepository {
       priceUsd: r.price_usd,
       change1hPct: r.change_1h_pct ?? undefined,
       change24hPct: r.change_24h_pct,
+      change7dPct: r.change_7d_pct ?? undefined,
       volume24hUsd: r.volume_24h_usd,
       marketCapUsd: r.market_cap_usd ?? undefined,
       updatedAt: r.updated_at,

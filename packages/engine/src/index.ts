@@ -3,6 +3,7 @@ export * from "./layer-a-volatility/detector.js";
 export * from "./layer-a-volatility/divergence.js";
 
 export * from "./layer-b-catalysts/types.js";
+export * from "./layer-b-catalysts/themes.js";
 export * from "./layer-b-catalysts/news-provider.js";
 export * from "./layer-b-catalysts/unstake-provider.js";
 export * from "./layer-b-catalysts/whale-provider.js";

@@ -29,6 +29,7 @@ export interface MarketSnapshot {
   priceUsd: number;
   change1hPct?: number;
   change24hPct: number;
+  change7dPct?: number;
   volume24hUsd: number;
   marketCapUsd?: number;
   updatedAt: string;

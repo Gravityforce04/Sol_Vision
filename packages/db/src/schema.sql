@@ -99,6 +99,7 @@ CREATE TABLE IF NOT EXISTS market_snapshots (
   price_usd REAL NOT NULL,
   change_1h_pct REAL,
   change_24h_pct REAL NOT NULL,
+  change_7d_pct REAL,
   volume_24h_usd REAL NOT NULL,
   market_cap_usd REAL,
   updated_at TEXT NOT NULL

@@ -38,6 +38,7 @@ export async function attributeVolatilityAnomaly(
     anomalyTimestampMs: anomaly.timestampMs,
     assetId: anomaly.assetId,
     chain,
+    window: anomaly.window,
     candidates: catalystEvents,
   });
 

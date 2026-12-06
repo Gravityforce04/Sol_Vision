@@ -5,6 +5,7 @@ import { attributionRoutes } from "./routes/attributions.js";
 import { radarRoutes } from "./routes/radar.js";
 import { portfolioRoutes } from "./routes/portfolio.js";
 import { webhookRoutes } from "./routes/webhooks.js";
+import { newsRoutes } from "./routes/news.js";
 
 export function createApp() {
   const app = new Hono();
@@ -31,6 +32,7 @@ export function createApp() {
   app.route("/api/v1/radar", radarRoutes);
   app.route("/api/v1/solana", portfolioRoutes);
   app.route("/api/v1/webhooks", webhookRoutes);
+  app.route("/api/v1/news", newsRoutes);
 
   return app;
 }

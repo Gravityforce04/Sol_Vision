@@ -2,10 +2,51 @@ import type { RawCatalystEvent, UpcomingRiskEvent } from "@cvae/shared";
 import type { HeliusSolanaClient } from "../solana/helius.js";
 import type { CatalystProvider } from "./types.js";
 
+export interface DefiTvlSummary {
+  latestTvlUsd: number;
+  tvl7dAgoUsd: number;
+  change7dPct: number;
+  updatedAt: string;
+}
+
+/**
+ * Fetches total DeFi TVL history from DeFiLlama to quantify weekly liquidity drains
+ * (e.g., >5–15% DeFi TVL contraction across the week).
+ */
+export async function fetchDefiTvlSummary(
+  defillamaBaseUrl = "https://api.llama.fi",
+): Promise<DefiTvlSummary | null> {
+  try {
+    const res = await fetch(`${defillamaBaseUrl}/v2/historicalChainTvl`, {
+      headers: { Accept: "application/json" },
+    });
+    if (!res.ok) return null;
+    const series = (await res.json()) as Array<{ date: number; tvl: number }>;
+    if (series.length < 8) return null;
+
+    const latest = series[series.length - 1]!;
+    const weekAgo = series[series.length - 8]!;
+    if (weekAgo.tvl <= 0) return null;
+
+    const change7dPct = Number(
+      (((latest.tvl - weekAgo.tvl) / weekAgo.tvl) * 100).toFixed(2),
+    );
+
+    return {
+      latestTvlUsd: latest.tvl,
+      tvl7dAgoUsd: weekAgo.tvl,
+      change7dPct,
+      updatedAt: new Date(latest.date * 1000).toISOString(),
+    };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Layer B — Category 2: Unstake & Liquidity Exits
- * Primary sources: Helius Solana Epoch boundary tracking, DeFiLlama Unlocks API,
- * and Solana stake deactivation risk alerts.
+ * Primary sources: Helius Solana Epoch boundary tracking, DeFiLlama Total TVL 7d drawdown monitor,
+ * and DeFiLlama Unlocks 72h cliff feed.
  */
 export class UnstakeLiquidityProvider implements CatalystProvider {
   readonly name = "unstake_liquidity_provider";
@@ -21,7 +62,6 @@ export class UnstakeLiquidityProvider implements CatalystProvider {
     if (this.helius) {
       try {
         const epoch = await this.helius.getEpochSummary();
-        // Flag active epoch-transition unstake pressure when within 6h of boundary or first 2h after rollover
         if (epoch.estimatedHoursRemaining <= 6 || epoch.progressPct <= 4) {
           events.push({
             id: `solana-epoch-${epoch.epoch}-unstake-window`,
@@ -41,6 +81,33 @@ export class UnstakeLiquidityProvider implements CatalystProvider {
       } catch {
         // Ignore RPC error
       }
+    }
+
+    // Detect broad DeFi TVL & liquidity contraction (>= 5% drop over 7 days)
+    const tvl = await fetchDefiTvlSummary(this.defillamaBaseUrl);
+    if (tvl && tvl.change7dPct <= -5) {
+      events.push({
+        id: `defillama-tvl-drain-${tvl.updatedAt.slice(0, 10)}`,
+        category: "UNSTAKE_PRESSURE",
+        sourceType: "defillama_unlocks",
+        sourceName: "DeFiLlama TVL Monitor",
+        sourceUrl: "https://defillama.com",
+        title: `Broad DeFi TVL & Liquidity Contraction (${tvl.change7dPct}% in 7d)`,
+        summary: `Total on-chain DeFi TVL dropped ${tvl.change7dPct}% over the past 7 days to $${(tvl.latestTvlUsd / 1e9).toFixed(2)}B, signaling systemic liquidity exits across DeFi and L1 collateral.`,
+        occurredAt: new Date().toISOString(),
+        assetIds: [
+          "bitcoin",
+          "ethereum",
+          "solana",
+          "jupiter-exchange-solana",
+          "kamino",
+          "drift-protocol",
+          "raydium",
+        ],
+        chain: "global",
+        authorityScore: 0.91,
+        metadata: { latestTvlUsd: tvl.latestTvlUsd, change7dPct: tvl.change7dPct },
+      });
     }
 
     return events;
@@ -70,7 +137,6 @@ export class UnstakeLiquidityProvider implements CatalystProvider {
       }
     }
 
-    // Best-effort DeFiLlama token unlocks check for upcoming 72h cliffs
     try {
       const res = await fetch(`${this.defillamaBaseUrl}/emissions`, {
         headers: { Accept: "application/json" },
@@ -78,9 +144,7 @@ export class UnstakeLiquidityProvider implements CatalystProvider {
       if (res.ok) {
         const list = (await res.json()) as Array<{
           name?: string;
-          token?: string;
-          nextEvent?: { date?: number; toUnlock?: number };
-          mcap?: number;
+          nextEvent?: { date?: number };
         }>;
         const nowSec = Math.floor(Date.now() / 1000);
         const horizonSec = nowSec + 72 * 3600;
@@ -106,7 +170,7 @@ export class UnstakeLiquidityProvider implements CatalystProvider {
         }
       }
     } catch {
-      // Optional feed — ignore failures
+      // Optional feed
     }
 
     return risks;

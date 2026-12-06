@@ -92,6 +92,19 @@ describe("Layer B & C: Entity Matching, Attribution, Decoupling Radar & DNA", ()
     assert.ok(res.assetIds.includes("bitcoin"));
     assert.ok(res.assetIds.includes("zcash"));
     assert.equal(res.chain, "global");
+    assert.equal(res.themeId, "quantum_cryptography");
+  });
+
+  it("maps elliptic curve & RSA encryption threat headlines to BTC, ETH, SOL, ZEC, PAXG, NVDAx", () => {
+    const res = matchEntitiesInText(
+      "Researchers warn of accelerated timeline for breaking elliptic curve and RSA encryption",
+      MINI_WATCHLIST,
+    );
+    assert.equal(res.themeId, "quantum_cryptography");
+    assert.ok(res.assetIds.includes("bitcoin"));
+    assert.ok(res.assetIds.includes("solana"));
+    assert.ok(res.assetIds.includes("zcash"));
+    assert.ok(res.assetIds.includes("pax-gold"));
   });
 
   it("enforces anti-hallucination MARKET_BETA and UNATTRIBUTED fallbacks", async () => {

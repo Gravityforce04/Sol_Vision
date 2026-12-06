@@ -1,7 +1,9 @@
 import type {
   AttributedAnomaly,
   CrossAssetDecouplingEvent,
+  GlobalMarketRegime,
   MarketSnapshot,
+  NewsWithTokenImpact,
   OhlcvCandle,
   RollingVolatilityStats,
   SolanaPortfolioScanResult,
@@ -50,6 +52,14 @@ export interface UpcomingRadarResponse {
 export interface EventLookupResponse {
   attribution: string;
   item: AttributedAnomaly;
+}
+
+export interface NewsImpactResponse {
+  attribution: string;
+  globalRegime: GlobalMarketRegime;
+  themes: Array<{ id: string; label: string; colorHex: string }>;
+  count: number;
+  items: NewsWithTokenImpact[];
 }
 
 export async function fetchApi<T>(
