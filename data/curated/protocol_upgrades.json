@@ -1,0 +1,45 @@
+{
+  "version": "1.0.0",
+  "description": "Curated protocol & chain upgrade events used by Layer B (Chain & Protocol Upgrades) and the 72h Forward Risk Radar.",
+  "upgrades": [
+    {
+      "id": "solana-alpenglow-consensus",
+      "chain": "solana",
+      "assetIds": ["solana", "jito-governance-token", "jupiter-exchange-solana"],
+      "title": "Solana Alpenglow Consensus Upgrade Milestone",
+      "summary": "Next-generation Solana consensus redesign (Votor/Rotor) targeting sub-150ms finality and validator latency reduction.",
+      "category": "CHAIN_UPGRADE",
+      "sourceName": "Anza / Solana Improvement Documents",
+      "sourceUrl": "https://github.com/solana-foundation/solana-improvement-documents",
+      "status": "scheduled",
+      "scheduledAt": "2026-12-18T14:00:00Z",
+      "severity": "high"
+    },
+    {
+      "id": "solana-firedancer-validator-release",
+      "chain": "solana",
+      "assetIds": ["solana", "jito-staked-sol", "marinade-staked-sol"],
+      "title": "Firedancer Mainnet Validator Client Release",
+      "summary": "Independent high-throughput C validator client rollout improving client diversity and block production throughput on Solana.",
+      "category": "CHAIN_UPGRADE",
+      "sourceName": "Jump Crypto / Firedancer GitHub",
+      "sourceUrl": "https://github.com/firedancer-io/firedancer/releases",
+      "status": "active",
+      "scheduledAt": "2026-12-08T16:00:00Z",
+      "severity": "high"
+    },
+    {
+      "id": "agave-validator-fee-market-patch",
+      "chain": "solana",
+      "assetIds": ["solana", "raydium", "orca", "drift-protocol"],
+      "title": "Agave Validator Release & Local Fee Market Optimization",
+      "summary": "Agave client release adjusting compute unit scheduler efficiency and priority fee congestion handling.",
+      "category": "CHAIN_UPGRADE",
+      "sourceName": "Anza Agave GitHub",
+      "sourceUrl": "https://github.com/anza-xyz/agave/releases",
+      "status": "completed",
+      "scheduledAt": "2026-12-04T12:00:00Z",
+      "severity": "medium"
+    }
+  ]
+}

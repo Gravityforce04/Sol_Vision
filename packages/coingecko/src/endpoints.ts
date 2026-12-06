@@ -1,0 +1,14 @@
+export const COINGECKO_ENDPOINTS = {
+  PING: "/ping",
+  COINS_MARKETS: "/coins/markets",
+  COIN_OHLC: (id: string) => `/coins/${encodeURIComponent(id)}/ohlc`,
+  COIN_MARKET_CHART: (id: string) => `/coins/${encodeURIComponent(id)}/market_chart`,
+  COIN_DETAILS: (id: string) => `/coins/${encodeURIComponent(id)}`,
+  PUBLIC_TREASURY: (coinId: "bitcoin" | "ethereum") =>
+    `/companies/public_treasury/${coinId}`,
+  ONCHAIN_SOLANA_POOLS: "/onchain/networks/solana/pools",
+  ONCHAIN_MEGAFILTER: "/onchain/pools/megafilter",
+  ONCHAIN_TOKEN_POOLS: (network: string, address: string) =>
+    `/onchain/networks/${encodeURIComponent(network)}/tokens/${encodeURIComponent(address)}/pools`,
+  NEWS: "/news",
+} as const;

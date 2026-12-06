@@ -1,0 +1,42 @@
+{
+  "version": "1.0.0",
+  "description": "Curated structural chain milestones and scheduled macro/unlock catalysts for Layer B (Structural Chain Milestones) and the Forward Catalyst Risk Radar.",
+  "milestones": [
+    {
+      "id": "fomc-rate-decision-dec-2026",
+      "chain": "global",
+      "assetIds": ["bitcoin", "ethereum", "solana", "spyx", "pax-gold"],
+      "title": "FOMC Interest Rate Decision & Press Conference",
+      "summary": "Federal Reserve policy announcement historically causing cross-asset volatility spikes across crypto and tokenized equities/gold.",
+      "category": "MACRO_MILESTONE",
+      "sourceName": "Federal Reserve Calendar",
+      "sourceUrl": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+      "scheduledAt": "2026-12-16T19:00:00Z",
+      "severity": "high"
+    },
+    {
+      "id": "post-quantum-cryptography-research-watch",
+      "chain": "global",
+      "assetIds": ["bitcoin", "ethereum", "zcash", "pax-gold"],
+      "title": "Post-Quantum Cryptography Migration & Audit Milestones",
+      "summary": "Structural security milestones around quantum-resistant signature schemes; historically correlates with BTC/ETH drawdowns and privacy/gold rotations.",
+      "category": "MACRO_MILESTONE",
+      "sourceName": "NIST PQC / Protocol Security Watch",
+      "sourceUrl": "https://csrc.nist.gov/projects/post-quantum-cryptography",
+      "scheduledAt": "2026-12-10T12:00:00Z",
+      "severity": "medium"
+    },
+    {
+      "id": "solana-jup-governance-burn-schedule",
+      "chain": "solana",
+      "assetIds": ["jupiter-exchange-solana"],
+      "title": "Jupiter Tokenomics & Fee Buyback Milestone",
+      "summary": "Scheduled governance review of JUP circulating supply management and protocol fee buyback execution.",
+      "category": "MACRO_MILESTONE",
+      "sourceName": "Jupiter Research Governance",
+      "sourceUrl": "https://www.jupresear.ch",
+      "scheduledAt": "2026-12-12T15:00:00Z",
+      "severity": "medium"
+    }
+  ]
+}

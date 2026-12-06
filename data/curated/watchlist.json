@@ -1,0 +1,337 @@
+{
+  "version": "1.0.0",
+  "description": "Curated 30-asset universe: Top Solana DeFi/Infra/Meme tokens, Major L1s/Crypto, and Tokenized Stocks/ETFs/Commodities (RWAs) on Solana.",
+  "benchmarks": {
+    "crypto_primary": "bitcoin",
+    "solana_ecosystem": "solana",
+    "rwa_equities": "spyx",
+    "rwa_commodities": "pax-gold"
+  },
+  "assets": [
+    {
+      "id": "solana",
+      "symbol": "SOL",
+      "name": "Solana",
+      "category": "solana_token",
+      "sector": "L1",
+      "chain": "solana",
+      "coingeckoId": "solana",
+      "solanaMint": "So11111111111111111111111111111111111111112",
+      "benchmarkId": "bitcoin"
+    },
+    {
+      "id": "jupiter-exchange-solana",
+      "symbol": "JUP",
+      "name": "Jupiter",
+      "category": "solana_token",
+      "sector": "DeFi",
+      "chain": "solana",
+      "coingeckoId": "jupiter-exchange-solana",
+      "solanaMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+      "benchmarkId": "solana"
+    },
+    {
+      "id": "jito-governance-token",
+      "symbol": "JTO",
+      "name": "Jito",
+      "category": "solana_token",
+      "sector": "LST / MEV",
+      "chain": "solana",
+      "coingeckoId": "jito-governance-token",
+      "solanaMint": "jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL",
+      "benchmarkId": "solana"
+    },
+    {
+      "id": "raydium",
+      "symbol": "RAY",
+      "name": "Raydium",
+      "category": "solana_token",
+      "sector": "DEX",
+      "chain": "solana",
+      "coingeckoId": "raydium",
+      "solanaMint": "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R",
+      "benchmarkId": "solana"
+    },
+    {
+      "id": "pyth-network",
+      "symbol": "PYTH",
+      "name": "Pyth Network",
+      "category": "solana_token",
+      "sector": "Oracle",
+      "chain": "solana",
+      "coingeckoId": "pyth-network",
+      "solanaMint": "HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3",
+      "benchmarkId": "solana"
+    },
+    {
+      "id": "helium",
+      "symbol": "HNT",
+      "name": "Helium",
+      "category": "solana_token",
+      "sector": "DePIN",
+      "chain": "solana",
+      "coingeckoId": "helium",
+      "solanaMint": "hntyVP6YFm1Hg25TN9WGLqM12b8TQmcknKrdu1oxWux",
+      "benchmarkId": "solana"
+    },
+    {
+      "id": "render-token",
+      "symbol": "RENDER",
+      "name": "Render",
+      "category": "solana_token",
+      "sector": "DePIN / AI",
+      "chain": "solana",
+      "coingeckoId": "render-token",
+      "solanaMint": "rndrizKT3MK1iimdxRdWabcF7Zg7AR5T4nud4EkHBof",
+      "benchmarkId": "solana"
+    },
+    {
+      "id": "bonk",
+      "symbol": "BONK",
+      "name": "Bonk",
+      "category": "solana_token",
+      "sector": "Meme",
+      "chain": "solana",
+      "coingeckoId": "bonk",
+      "solanaMint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+      "benchmarkId": "solana"
+    },
+    {
+      "id": "dogwifcoin",
+      "symbol": "WIF",
+      "name": "dogwifhat",
+      "category": "solana_token",
+      "sector": "Meme",
+      "chain": "solana",
+      "coingeckoId": "dogwifcoin",
+      "solanaMint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+      "benchmarkId": "solana"
+    },
+    {
+      "id": "drift-protocol",
+      "symbol": "DRIFT",
+      "name": "Drift Protocol",
+      "category": "solana_token",
+      "sector": "Perps",
+      "chain": "solana",
+      "coingeckoId": "drift-protocol",
+      "solanaMint": "DriFtupJYLTosbwoN8koMbEYSx54aFAVLddWsbksjwg7",
+      "benchmarkId": "solana"
+    },
+    {
+      "id": "kamino",
+      "symbol": "KMNO",
+      "name": "Kamino",
+      "category": "solana_token",
+      "sector": "Lending",
+      "chain": "solana",
+      "coingeckoId": "kamino",
+      "solanaMint": "KMNo3nJsBXfcpJTVhZcXLW7RmTwTt4GVFE7suUBo9sS",
+      "benchmarkId": "solana"
+    },
+    {
+      "id": "orca",
+      "symbol": "ORCA",
+      "name": "Orca",
+      "category": "solana_token",
+      "sector": "DEX",
+      "chain": "solana",
+      "coingeckoId": "orca",
+      "solanaMint": "orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+      "benchmarkId": "solana"
+    },
+    {
+      "id": "wormhole",
+      "symbol": "W",
+      "name": "Wormhole",
+      "category": "solana_token",
+      "sector": "Interop",
+      "chain": "solana",
+      "coingeckoId": "wormhole",
+      "solanaMint": "85VBFQZC9TZkfaptBWjvUw7YbZjy52A6mjtPGjstQAmQ",
+      "benchmarkId": "solana"
+    },
+    {
+      "id": "popcat",
+      "symbol": "POPCAT",
+      "name": "Popcat",
+      "category": "solana_token",
+      "sector": "Meme",
+      "chain": "solana",
+      "coingeckoId": "popcat",
+      "solanaMint": "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr",
+      "benchmarkId": "solana"
+    },
+    {
+      "id": "grass",
+      "symbol": "GRASS",
+      "name": "Grass",
+      "category": "solana_token",
+      "sector": "DePIN / AI",
+      "chain": "solana",
+      "coingeckoId": "grass",
+      "solanaMint": "Grass7B4RdKfBCjTKgSqnXkqjwiGvQyFbuSCUJr3XXjs",
+      "benchmarkId": "solana"
+    },
+    {
+      "id": "pudgy-penguins",
+      "symbol": "PENGU",
+      "name": "Pudgy Penguins",
+      "category": "solana_token",
+      "sector": "Consumer / Meme",
+      "chain": "solana",
+      "coingeckoId": "pudgy-penguins",
+      "solanaMint": "2zMMhcVQEXDtdECLnfKX7yV6dN49cE2h9yQ9mZ9Ppump",
+      "benchmarkId": "solana"
+    },
+    {
+      "id": "marinade-staked-sol",
+      "symbol": "MSOL",
+      "name": "Marinade Staked SOL",
+      "category": "solana_token",
+      "sector": "LST",
+      "chain": "solana",
+      "coingeckoId": "msol",
+      "solanaMint": "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So",
+      "benchmarkId": "solana"
+    },
+    {
+      "id": "jito-staked-sol",
+      "symbol": "JITOSOL",
+      "name": "Jito Staked SOL",
+      "category": "solana_token",
+      "sector": "LST",
+      "chain": "solana",
+      "coingeckoId": "jito-staked-sol",
+      "solanaMint": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
+      "benchmarkId": "solana"
+    },
+    {
+      "id": "sanctum-2",
+      "symbol": "CLOUD",
+      "name": "Sanctum",
+      "category": "solana_token",
+      "sector": "LST Infra",
+      "chain": "solana",
+      "coingeckoId": "sanctum-2",
+      "solanaMint": "CLoUDKc4Ane7HeQcPpE3YHnznRxhMimJ4MyaUqyHFzAu",
+      "benchmarkId": "solana"
+    },
+    {
+      "id": "metaplex",
+      "symbol": "MPLX",
+      "name": "Metaplex",
+      "category": "solana_token",
+      "sector": "Infra / NFT",
+      "chain": "solana",
+      "coingeckoId": "metaplex",
+      "solanaMint": "METAewgxyPbgwsseH8T16a39CQ5VyVxZi9zXiDPY18m",
+      "benchmarkId": "solana"
+    },
+    {
+      "id": "bitcoin",
+      "symbol": "BTC",
+      "name": "Bitcoin",
+      "category": "major_crypto",
+      "sector": "L1 / Store of Value",
+      "chain": "bitcoin",
+      "coingeckoId": "bitcoin",
+      "benchmarkId": "bitcoin"
+    },
+    {
+      "id": "ethereum",
+      "symbol": "ETH",
+      "name": "Ethereum",
+      "category": "major_crypto",
+      "sector": "L1",
+      "chain": "ethereum",
+      "coingeckoId": "ethereum",
+      "benchmarkId": "bitcoin"
+    },
+    {
+      "id": "zcash",
+      "symbol": "ZEC",
+      "name": "Zcash",
+      "category": "major_crypto",
+      "sector": "Privacy",
+      "chain": "zcash",
+      "coingeckoId": "zcash",
+      "benchmarkId": "bitcoin"
+    },
+    {
+      "id": "hyperliquid",
+      "symbol": "HYPE",
+      "name": "Hyperliquid",
+      "category": "major_crypto",
+      "sector": "Perps L1",
+      "chain": "hyperliquid",
+      "coingeckoId": "hyperliquid",
+      "benchmarkId": "bitcoin"
+    },
+    {
+      "id": "sui",
+      "symbol": "SUI",
+      "name": "Sui",
+      "category": "major_crypto",
+      "sector": "L1",
+      "chain": "sui",
+      "coingeckoId": "sui",
+      "benchmarkId": "bitcoin"
+    },
+    {
+      "id": "tslax",
+      "symbol": "TSLAx",
+      "name": "Tesla xStock (Solana RWA)",
+      "category": "tokenized_rwa",
+      "sector": "Tokenized Equity",
+      "chain": "solana",
+      "coingeckoId": "tesla-xstock",
+      "rwaUnderlying": "TSLA",
+      "benchmarkId": "spyx"
+    },
+    {
+      "id": "nvdax",
+      "symbol": "NVDAx",
+      "name": "NVIDIA xStock (Solana RWA)",
+      "category": "tokenized_rwa",
+      "sector": "Tokenized Equity",
+      "chain": "solana",
+      "coingeckoId": "nvidia-xstock",
+      "rwaUnderlying": "NVDA",
+      "benchmarkId": "spyx"
+    },
+    {
+      "id": "spyx",
+      "symbol": "SPYx",
+      "name": "S&P 500 xStock (Solana RWA)",
+      "category": "tokenized_rwa",
+      "sector": "Tokenized ETF",
+      "chain": "solana",
+      "coingeckoId": "sp500-xstock",
+      "rwaUnderlying": "SPY",
+      "benchmarkId": "spyx"
+    },
+    {
+      "id": "pax-gold",
+      "symbol": "PAXG",
+      "name": "PAX Gold",
+      "category": "tokenized_rwa",
+      "sector": "Tokenized Commodity",
+      "chain": "solana",
+      "coingeckoId": "pax-gold",
+      "rwaUnderlying": "XAU",
+      "benchmarkId": "pax-gold"
+    },
+    {
+      "id": "tether-gold",
+      "symbol": "XAUT",
+      "name": "Tether Gold",
+      "category": "tokenized_rwa",
+      "sector": "Tokenized Commodity",
+      "chain": "ethereum",
+      "coingeckoId": "tether-gold",
+      "rwaUnderlying": "XAU",
+      "benchmarkId": "pax-gold"
+    }
+  ]
+}

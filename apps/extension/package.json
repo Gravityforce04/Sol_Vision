@@ -1,0 +1,16 @@
+{
+  "name": "@cvae/extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "echo \"Extension dev build — wire WXT or Vite/CRXJS on Day 7\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cvae/shared": "*"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}

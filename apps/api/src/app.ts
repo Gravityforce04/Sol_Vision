@@ -1,0 +1,36 @@
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+import { screenerRoutes } from "./routes/screener.js";
+import { attributionRoutes } from "./routes/attributions.js";
+import { radarRoutes } from "./routes/radar.js";
+import { portfolioRoutes } from "./routes/portfolio.js";
+import { webhookRoutes } from "./routes/webhooks.js";
+
+export function createApp() {
+  const app = new Hono();
+
+  app.use(
+    "/api/*",
+    cors({
+      origin: "*",
+      allowMethods: ["GET", "POST", "OPTIONS"],
+    }),
+  );
+
+  app.get("/health", (c) =>
+    c.json({
+      status: "ok",
+      service: "crypto-volatility-attribution-engine-api",
+      attribution: "Data powered by CoinGecko API",
+      timestamp: new Date().toISOString(),
+    }),
+  );
+
+  app.route("/api/v1/screener", screenerRoutes);
+  app.route("/api/v1/attributions", attributionRoutes);
+  app.route("/api/v1/radar", radarRoutes);
+  app.route("/api/v1/solana", portfolioRoutes);
+  app.route("/api/v1/webhooks", webhookRoutes);
+
+  return app;
+}
