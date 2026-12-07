@@ -59,11 +59,11 @@ export const CATALYST_TAXONOMY: Record<CatalystTag, CatalystTaxonomyMeta> = {
   },
   MACRO_MILESTONE: {
     tag: "MACRO_MILESTONE",
-    label: "Structural Chain Milestone",
-    shortLabel: "Milestone",
+    label: "Upcoming News & Upgrades",
+    shortLabel: "Upcoming",
     colorHex: "#10b981",
     description:
-      "Scheduled tokenomics burns, halvings, post-quantum migrations, or major protocol calendar milestones.",
+      "Upcoming protocol upgrades, macro releases (FOMC/CPI), tokenomics burns, and scheduled market-moving catalysts ahead.",
   },
   MARKET_BETA: {
     tag: "MARKET_BETA",

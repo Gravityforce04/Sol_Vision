@@ -72,6 +72,7 @@ export interface AffectedTokenImpact {
   name: string;
   category: "solana_token" | "major_crypto" | "tokenized_rwa";
   priceUsd: number | null;
+  marketCapUsd?: number;
   change1hPct?: number;
   change24hPct?: number;
   change7dPct?: number;
@@ -85,6 +86,7 @@ export interface NewsWithTokenImpact {
   sourceName: string;
   sourceUrl?: string;
   sourceType: string;
+  catalystCategory: CatalystTag;
   occurredAt: string;
   themeId: string;
   themeLabel: string;

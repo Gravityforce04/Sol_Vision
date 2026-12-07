@@ -3,18 +3,23 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import type { GlobalMarketRegime, NewsWithTokenImpact } from "@cvae/shared";
+import { CatalystBadge } from "./CatalystBadge";
 import { CoinGeckoAttribution } from "./CoinGeckoAttribution";
 import {
   fetchApi,
   formatPct,
   formatUsd,
+  type NewsCategoryBreakdownItem,
   type NewsImpactResponse,
 } from "../lib/api-client";
 
 export function NewsImpactClient() {
-  const [sourceMode, setSourceMode] = useState<"all" | "coingecko">("all");
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [selectedTheme, setSelectedTheme] = useState<string>("all");
   const [search, setSearch] = useState("");
+  const [categoryBreakdown, setCategoryBreakdown] = useState<
+    NewsCategoryBreakdownItem[]
+  >([]);
   const [themes, setThemes] = useState<
     Array<{ id: string; label: string; colorHex: string }>
   >([]);
@@ -27,22 +32,19 @@ export function NewsImpactClient() {
     setLoading(true);
     setError(null);
     try {
-      const qs = new URLSearchParams();
-      if (sourceMode === "coingecko") qs.set("source", "coingecko");
-      const res = await fetchApi<NewsImpactResponse>(
-        `/api/v1/news/impact${qs.toString() ? `?${qs.toString()}` : ""}`,
-      );
+      const res = await fetchApi<NewsImpactResponse>("/api/v1/news/impact");
       setItems(res.items);
+      setCategoryBreakdown(res.categoryBreakdown ?? []);
       setThemes(res.themes);
       setRegime(res.globalRegime);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to load CoinGecko News impact feed",
+        err instanceof Error ? err.message : "Failed to load News & Catalyst Intelligence feed",
       );
     } finally {
       setLoading(false);
     }
-  }, [sourceMode]);
+  }, []);
 
   useEffect(() => {
     void loadNews();
@@ -51,16 +53,22 @@ export function NewsImpactClient() {
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
     return items.filter((item) => {
-      if (selectedTheme !== "all" && item.themeId !== selectedTheme) return false;
+      if (selectedCategory !== "all" && item.catalystCategory !== selectedCategory) {
+        return false;
+      }
+      if (selectedTheme !== "all" && item.themeId !== selectedTheme) {
+        return false;
+      }
       if (!q) return true;
       return (
         item.title.toLowerCase().includes(q) ||
         item.summary.toLowerCase().includes(q) ||
         item.themeLabel.toLowerCase().includes(q) ||
+        item.sourceName.toLowerCase().includes(q) ||
         item.affectedTokens.some((t) => t.symbol.toLowerCase().includes(q))
       );
     });
-  }, [items, selectedTheme, search]);
+  }, [items, selectedCategory, selectedTheme, search]);
 
   return (
     <div style={{ display: "grid", gap: "20px" }}>
@@ -76,34 +84,19 @@ export function NewsImpactClient() {
       >
         <div>
           <h1 style={{ fontSize: "1.7rem", fontWeight: 700, marginBottom: "6px" }}>
-            Major CoinGecko News &amp; Token Impact Explorer
+            News &amp; Catalyst Intelligence Hub
           </h1>
-          <p style={{ color: "var(--muted)", fontSize: "0.92rem", maxWidth: "780px" }}>
-            Aggregates major CoinGecko News &amp; macro headlines, classifies narrative shocks
-            (Quantum/ECC/RSA cryptography, AI/NVDA equities, DeFi TVL drains, Macro policy), and
-            maps each headline directly to affected token prices (24h &amp; 7d).
+          <p style={{ color: "var(--muted)", fontSize: "0.92rem", maxWidth: "800px" }}>
+            Live breakdown across all 5 market-moving catalyst types — <strong>Macro &amp; News</strong>,{" "}
+            <strong>Chain Upgrades</strong>, <strong>Unstake &amp; TVL Liquidity</strong>,{" "}
+            <strong>Whale &amp; Treasury Flows</strong>, and <strong>Upcoming News &amp; Upgrades</strong>{" "}
+            — paired with affected token prices (Market Cap, 24h, 7d) directly underneath each item.
           </p>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <button
-            type="button"
-            className={`tab ${sourceMode === "all" ? "active" : ""}`}
-            onClick={() => setSourceMode("all")}
-          >
-            CoinGecko + Macro RSS
-          </button>
-          <button
-            type="button"
-            className={`tab ${sourceMode === "coingecko" ? "active" : ""}`}
-            onClick={() => setSourceMode("coingecko")}
-          >
-            CoinGecko News Only
-          </button>
-          <button type="button" className="btn" onClick={() => void loadNews()} disabled={loading}>
-            {loading ? "Refreshing..." : "Refresh"}
-          </button>
-        </div>
+        <button type="button" className="btn" onClick={() => void loadNews()} disabled={loading}>
+          {loading ? "Refreshing..." : "Refresh All Feeds"}
+        </button>
       </section>
 
       {/* Global Market & DeFi Liquidity Regime Strip */}
@@ -173,9 +166,98 @@ export function NewsImpactClient() {
 
           <div className="panel" style={{ padding: "14px 16px", display: "grid", alignContent: "center" }}>
             <div style={{ fontSize: "0.74rem", color: "var(--muted)", marginBottom: "6px" }}>
-              Data Sources
+              Data Attribution
             </div>
             <CoinGeckoAttribution compact />
+          </div>
+        </section>
+      )}
+
+      {/* Breakdown by Catalyst Type (Clickable Cards) */}
+      {categoryBreakdown.length > 0 && (
+        <section style={{ display: "grid", gap: "10px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <h2 style={{ fontSize: "0.95rem", fontWeight: 700, color: "#cbd5e1" }}>
+              Breakdown by Catalyst Type (Click to Filter)
+            </h2>
+            {selectedCategory !== "all" && (
+              <button
+                type="button"
+                className="btn"
+                style={{ padding: "4px 10px", fontSize: "0.78rem" }}
+                onClick={() => setSelectedCategory("all")}
+              >
+                Show All Types ({items.length})
+              </button>
+            )}
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              gap: "10px",
+            }}
+          >
+            {categoryBreakdown.map((cat) => {
+              const isSelected = selectedCategory === cat.tag;
+              return (
+                <button
+                  key={cat.tag}
+                  type="button"
+                  onClick={() =>
+                    setSelectedCategory((prev) => (prev === cat.tag ? "all" : cat.tag))
+                  }
+                  style={{
+                    textAlign: "left",
+                    cursor: "pointer",
+                    background: isSelected ? "#132038" : "var(--surface)",
+                    borderTop: `3px solid ${cat.colorHex}`,
+                    borderRight: `1px solid ${isSelected ? cat.colorHex : "var(--border)"}`,
+                    borderBottom: `1px solid ${isSelected ? cat.colorHex : "var(--border)"}`,
+                    borderLeft: `1px solid ${isSelected ? cat.colorHex : "var(--border)"}`,
+                    borderRadius: "10px",
+                    padding: "12px 14px",
+                    display: "grid",
+                    gap: "6px",
+                    color: "var(--text)",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                    }}
+                  >
+                    <span style={{ fontSize: "0.82rem", fontWeight: 700 }}>{cat.label}</span>
+                    <span
+                      className="pill tabular"
+                      style={{
+                        background: `${cat.colorHex}22`,
+                        border: `1px solid ${cat.colorHex}66`,
+                        color: "#f8fafc",
+                      }}
+                    >
+                      {cat.count}
+                    </span>
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "0.75rem",
+                      color: "var(--muted)",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      display: "-webkit-box",
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: "vertical",
+                    }}
+                  >
+                    {cat.latestTitle ?? "No active events in window"}
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </section>
       )}
@@ -189,7 +271,7 @@ export function NewsImpactClient() {
         </div>
       )}
 
-      {/* Theme Filters & Search */}
+      {/* Narrative Theme Sub-Filters & Search */}
       <section
         style={{
           display: "flex",
@@ -205,10 +287,11 @@ export function NewsImpactClient() {
             className={`tab ${selectedTheme === "all" ? "active" : ""}`}
             onClick={() => setSelectedTheme("all")}
           >
-            All Themes ({items.length})
+            All Narratives ({items.length})
           </button>
           {themes.map((t) => {
             const count = items.filter((i) => i.themeId === t.id).length;
+            if (count === 0) return null;
             return (
               <button
                 key={t.id}
@@ -235,22 +318,22 @@ export function NewsImpactClient() {
         <input
           type="text"
           className="input"
-          placeholder="Search quantum, RSA, NVDA, SOL, TVL..."
+          placeholder="Search quantum, RSA, NVDA, whale, upgrade..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          style={{ width: "280px" }}
+          style={{ width: "300px" }}
         />
       </section>
 
-      {/* News Cards with Affected Token Impact Strips */}
+      {/* News & Catalyst Feed Cards with Affected Token Strips */}
       <section style={{ display: "grid", gap: "14px" }}>
         {loading && items.length === 0 ? (
           <div className="panel" style={{ color: "var(--muted)", textAlign: "center", padding: "36px" }}>
-            Loading CoinGecko News &amp; correlating affected token prices...
+            Loading News, Chain Upgrades, Unstake/TVL &amp; Whale Flows...
           </div>
         ) : filteredItems.length === 0 ? (
           <div className="panel" style={{ color: "var(--muted)", textAlign: "center", padding: "36px" }}>
-            No news headlines match this theme or search filter.
+            No catalyst events match this filter.
           </div>
         ) : (
           filteredItems.map((news) => (
@@ -273,16 +356,19 @@ export function NewsImpactClient() {
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                  <span
-                    className="pill"
-                    style={{
-                      background: `${news.themeColorHex}22`,
-                      border: `1px solid ${news.themeColorHex}66`,
-                      color: "#f8fafc",
-                    }}
-                  >
-                    {news.themeLabel}
-                  </span>
+                  <CatalystBadge tag={news.catalystCategory} />
+                  {news.catalystCategory === "NEWS_SHOCK" && (
+                    <span
+                      className="pill"
+                      style={{
+                        background: `${news.themeColorHex}22`,
+                        border: `1px solid ${news.themeColorHex}66`,
+                        color: "#f8fafc",
+                      }}
+                    >
+                      {news.themeLabel}
+                    </span>
+                  )}
                   <span
                     className="pill"
                     style={{
@@ -306,12 +392,12 @@ export function NewsImpactClient() {
                     href={news.sourceUrl}
                     target="_blank"
                     rel="noreferrer"
-                    style={{ fontSize: "1.08rem", fontWeight: 700, color: "#f8fafc" }}
+                    style={{ fontSize: "1.06rem", fontWeight: 700, color: "#f8fafc" }}
                   >
                     {news.title} ↗
                   </a>
                 ) : (
-                  <h2 style={{ fontSize: "1.08rem", fontWeight: 700 }}>{news.title}</h2>
+                  <h2 style={{ fontSize: "1.06rem", fontWeight: 700 }}>{news.title}</h2>
                 )}
                 {news.summary && news.summary !== news.title && (
                   <p style={{ fontSize: "0.86rem", color: "#cbd5e1", marginTop: "6px" }}>
@@ -333,7 +419,7 @@ export function NewsImpactClient() {
                 <strong>Market Transmission:</strong> {news.impactBrief}
               </div>
 
-              {/* Affected Major Tokens Directly Below Each News Item */}
+              {/* Affected Major Tokens Directly Below Each News / Catalyst Item */}
               {news.affectedTokens.length > 0 && (
                 <div style={{ display: "grid", gap: "6px" }}>
                   <div
@@ -345,12 +431,12 @@ export function NewsImpactClient() {
                       fontWeight: 600,
                     }}
                   >
-                    Affected Related Tokens (Live CoinGecko 24h &amp; 7d Price Impact)
+                    Affected Related Tokens (Price, Market Cap, 24h &amp; 7d Impact)
                   </div>
                   <div
                     style={{
                       display: "grid",
-                      gridTemplateColumns: "repeat(auto-fill, minmax(185px, 1fr))",
+                      gridTemplateColumns: "repeat(auto-fill, minmax(195px, 1fr))",
                       gap: "8px",
                     }}
                   >
@@ -383,6 +469,9 @@ export function NewsImpactClient() {
                             <span className="tabular" style={{ fontSize: "0.8rem", color: "#cbd5e1" }}>
                               {formatUsd(tok.priceUsd)}
                             </span>
+                          </div>
+                          <div style={{ fontSize: "0.72rem", color: "var(--muted)" }} className="tabular">
+                            MCap: {formatUsd(tok.marketCapUsd)}
                           </div>
                           <div
                             className="tabular"

@@ -3,41 +3,43 @@ import {
   classifyNewsTheme,
   fetchDefiTvlSummary,
   NARRATIVE_THEMES,
-  NewsShockProvider,
 } from "@cvae/engine";
-import type {
-  AffectedTokenImpact,
-  GlobalMarketRegime,
-  MarketSnapshot,
-  NewsWithTokenImpact,
+import {
+  CATALYST_TAXONOMY,
+  type AffectedTokenImpact,
+  type CatalystTag,
+  type GlobalMarketRegime,
+  type MarketSnapshot,
+  type NewsWithTokenImpact,
 } from "@cvae/shared";
 import { getAppContext } from "../services/context.js";
 
 export const newsRoutes = new Hono();
 
+const TYPE_CATEGORIES: Array<Exclude<CatalystTag, "MARKET_BETA" | "UNATTRIBUTED">> = [
+  "NEWS_SHOCK",
+  "CHAIN_UPGRADE",
+  "UNSTAKE_PRESSURE",
+  "WHALE_EXIT",
+  "MACRO_MILESTONE",
+];
+
 /**
  * GET /api/v1/news/impact
- * Returns major CoinGecko News (+ RSS macro headlines), detected narrative themes
- * (Quantum/ECC/RSA, AI/NVDA, DeFi TVL drain, Macro, Solana), global market/TVL regime,
- * and live affected token prices (1h / 24h / 7d) directly underneath each headline.
+ * Unified Catalyst & News Intelligence Hub:
+ * Pulls across ALL 5 Layer B feeds (Macro & News Shocks, Chain Upgrades, Unstake & TVL/Liquidity,
+ * Whale & Institutional Flows, and Structural Milestones), classifies narrative themes,
+ * and attaches live affected token prices (Market Cap, 24h, 7d) directly underneath each item.
  */
 newsRoutes.get("/impact", async (c) => {
   const ctx = getAppContext();
+  const categoryFilter = c.req.query("category");
   const themeFilter = c.req.query("theme");
-  const sourceFilter = c.req.query("source"); // coingecko | all
 
-  const newsProvider = new NewsShockProvider({
-    coingecko: ctx.coingecko,
-    watchlist: ctx.watchlist,
-    cryptopanicApiKey: process.env.CRYPTOPANIC_API_KEY || undefined,
-    enableRss: sourceFilter !== "coingecko",
-    coingeckoNewsPages: 3,
-  });
-
-  // Fetch news, live snapshots, global CoinGecko metrics, and DeFiLlama TVL in parallel
-  const [rawEvents, existingSnapshots, globalRes, tvlSummary] =
+  const [rawEvents, upcomingRisks, existingSnapshots, globalRes, tvlSummary] =
     await Promise.all([
-      newsProvider.fetchRecentEvents().catch(() => []),
+      ctx.catalysts.fetchAllRecentEvents().catch(() => []),
+      ctx.catalysts.fetchAllUpcomingRisks().catch(() => []),
       ctx.repo.listMarketSnapshots(),
       ctx.hasCoinGeckoKey
         ? ctx.coingecko.getGlobalMarketData().catch(() => null)
@@ -71,49 +73,113 @@ newsRoutes.get("/impact", async (c) => {
   const snapByAsset = new Map(snapshots.map((s) => [s.assetId, s]));
   const assetById = new Map(ctx.watchlist.map((a) => [a.id, a]));
 
-  const items: NewsWithTokenImpact[] = rawEvents
-    .map((ev) => {
-      const classified = classifyNewsTheme(
-        `${ev.title} ${ev.summary}`,
-        ctx.watchlist,
-      );
+  // Merge live upcoming risks:
+  // - Solana Epoch / DeFiLlama unlock windows appear under UNSTAKE_PRESSURE
+  // - Scheduled upcoming upgrades & macro events appear under MACRO_MILESTONE ("Upcoming News & Upgrades")
+  const mergedEvents = [...rawEvents];
+  for (const risk of upcomingRisks.slice(0, 12)) {
+    const targetCategory =
+      risk.category === "UNSTAKE_PRESSURE"
+        ? "UNSTAKE_PRESSURE"
+        : "MACRO_MILESTONE";
+    const upcomingId = `upcoming-${risk.id}`;
+    if (
+      !mergedEvents.some((e) => e.id === upcomingId) &&
+      !(targetCategory === "UNSTAKE_PRESSURE" && mergedEvents.some((e) => e.id === risk.id))
+    ) {
+      mergedEvents.push({
+        id: upcomingId,
+        category: targetCategory,
+        sourceType: risk.id.startsWith("solana-epoch")
+          ? "helius_epoch_unstake"
+          : "curated_registry",
+        sourceName: `${risk.sourceName} (In ~${risk.hoursUntil}h)`,
+        sourceUrl: risk.sourceUrl,
+        title: `[Upcoming • ${risk.hoursUntil}h] ${risk.title}`,
+        summary: risk.summary,
+        occurredAt: risk.scheduledAt,
+        assetIds: risk.assetIds,
+        chain: risk.chain,
+        authorityScore: 0.9,
+      });
+    }
+  }
 
-      const affectedTokens: AffectedTokenImpact[] = [];
-      for (const id of classified.assetIds) {
-        const asset = assetById.get(id);
-        if (!asset) continue;
-        const snap = snapByAsset.get(id);
-        affectedTokens.push({
-          assetId: asset.id,
-          symbol: asset.symbol,
-          name: asset.name,
-          category: asset.category,
-          priceUsd: snap?.priceUsd ?? null,
-          change1hPct: snap?.change1hPct,
-          change24hPct: snap?.change24hPct,
-          change7dPct: snap?.change7dPct,
-          expectedDirection:
-            classified.directionalHints[asset.id] ?? "volatile",
-        });
-      }
+  const allMapped: NewsWithTokenImpact[] = mergedEvents.map((ev) => {
+    const classified = classifyNewsTheme(
+      `${ev.title} ${ev.summary}`,
+      ctx.watchlist,
+    );
 
-      return {
-        id: ev.id,
-        title: ev.title,
-        summary: ev.summary,
-        sourceName: ev.sourceName,
-        sourceUrl: ev.sourceUrl,
-        sourceType: ev.sourceType,
-        occurredAt: ev.occurredAt,
-        themeId: classified.themeId,
-        themeLabel: classified.themeLabel,
-        themeColorHex: classified.themeColorHex,
-        impactBrief: classified.impactBrief,
-        affectedTokens,
-      };
-    })
+    // Combine explicit provider assetIds with thematic assetIds
+    const mergedIds = [...new Set([...ev.assetIds, ...classified.assetIds])].slice(
+      0,
+      8,
+    );
+
+    const affectedTokens: AffectedTokenImpact[] = [];
+    for (const id of mergedIds) {
+      const asset = assetById.get(id);
+      if (!asset) continue;
+      const snap = snapByAsset.get(id);
+      affectedTokens.push({
+        assetId: asset.id,
+        symbol: asset.symbol,
+        name: asset.name,
+        category: asset.category,
+        priceUsd: snap?.priceUsd ?? null,
+        marketCapUsd: snap?.marketCapUsd,
+        change1hPct: snap?.change1hPct,
+        change24hPct: snap?.change24hPct,
+        change7dPct: snap?.change7dPct,
+        expectedDirection:
+          classified.directionalHints[asset.id] ?? "volatile",
+      });
+    }
+
+    const catMeta = CATALYST_TAXONOMY[ev.category];
+    return {
+      id: ev.id,
+      title: ev.title,
+      summary: ev.summary,
+      sourceName: ev.sourceName,
+      sourceUrl: ev.sourceUrl,
+      sourceType: ev.sourceType,
+      catalystCategory: ev.category,
+      occurredAt: ev.occurredAt,
+      themeId: classified.themeId,
+      themeLabel:
+        ev.category === "NEWS_SHOCK" ? classified.themeLabel : catMeta.label,
+      themeColorHex:
+        ev.category === "NEWS_SHOCK" ? classified.themeColorHex : catMeta.colorHex,
+      impactBrief:
+        ev.category === "NEWS_SHOCK"
+          ? classified.impactBrief
+          : catMeta.description,
+      affectedTokens,
+    };
+  });
+
+  // Compute live counts per catalyst type before applying filters
+  const categoryBreakdown = TYPE_CATEGORIES.map((tag) => {
+    const matching = allMapped.filter((i) => i.catalystCategory === tag);
+    return {
+      tag,
+      label: CATALYST_TAXONOMY[tag].label,
+      shortLabel: CATALYST_TAXONOMY[tag].shortLabel,
+      colorHex: CATALYST_TAXONOMY[tag].colorHex,
+      count: matching.length,
+      latestTitle: matching[0]?.title ?? null,
+    };
+  });
+
+  const items = allMapped
     .filter((item) => {
-      if (sourceFilter === "coingecko" && item.sourceType !== "coingecko_news") {
+      if (
+        categoryFilter &&
+        categoryFilter !== "all" &&
+        item.catalystCategory !== categoryFilter
+      ) {
         return false;
       }
       if (themeFilter && themeFilter !== "all" && item.themeId !== themeFilter) {
@@ -122,7 +188,7 @@ newsRoutes.get("/impact", async (c) => {
       return true;
     })
     .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt))
-    .slice(0, 45);
+    .slice(0, 60);
 
   const globalData = globalRes?.data;
   const globalRegime: GlobalMarketRegime = {
@@ -136,8 +202,9 @@ newsRoutes.get("/impact", async (c) => {
   };
 
   return c.json({
-    attribution: "Data powered by CoinGecko API & DeFiLlama",
+    attribution: "Data powered by CoinGecko API, Helius Solana RPC & DeFiLlama",
     globalRegime,
+    categoryBreakdown,
     themes: NARRATIVE_THEMES.map((t) => ({
       id: t.id,
       label: t.label,

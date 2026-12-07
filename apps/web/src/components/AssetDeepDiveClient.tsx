@@ -18,10 +18,19 @@ import {
   type AssetVolatilityResponse,
 } from "../lib/api-client";
 
-const WINDOWS: VolatilityWindow[] = ["15m", "1h", "4h", "24h"];
+const WINDOWS: Array<{ key: VolatilityWindow; label: string }> = [
+  { key: "1h", label: "1h" },
+  { key: "4h", label: "4h" },
+  { key: "24h", label: "24h" },
+  { key: "7d", label: "7d" },
+  { key: "1m", label: "1m" },
+  { key: "3m", label: "3m" },
+  { key: "1y", label: "1y" },
+  { key: "max", label: "Max" },
+];
 
 export function AssetDeepDiveClient({ assetId }: { assetId: string }) {
-  const [windowLabel, setWindowLabel] = useState<VolatilityWindow>("1h");
+  const [windowLabel, setWindowLabel] = useState<VolatilityWindow>("3m");
   const [volData, setVolData] = useState<AssetVolatilityResponse | null>(null);
   const [dna, setDna] = useState<VolatilityDnaProfile | null>(null);
   const [selectedEventId, setSelectedEventId] = useState<string | undefined>(
@@ -92,15 +101,15 @@ export function AssetDeepDiveClient({ assetId }: { assetId: string }) {
           </p>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "6px" }}>
           {WINDOWS.map((w) => (
             <button
-              key={w}
+              key={w.key}
               type="button"
-              className={`tab ${windowLabel === w ? "active" : ""}`}
-              onClick={() => setWindowLabel(w)}
+              className={`tab ${windowLabel === w.key ? "active" : ""}`}
+              onClick={() => setWindowLabel(w.key)}
             >
-              {w}
+              {w.label}
             </button>
           ))}
           <CoinGeckoAttribution compact />

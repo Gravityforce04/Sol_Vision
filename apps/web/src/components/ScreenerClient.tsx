@@ -18,6 +18,9 @@ import {
 
 type TabKey = "all" | "solana_token" | "major_crypto" | "tokenized_rwa" | "wallet";
 
+type SortColumn = "change1h" | "change24h" | "change7d" | "zscore";
+type SortDir = "desc" | "asc";
+
 interface PhantomProvider {
   isPhantom?: boolean;
   connect: () => Promise<{ publicKey: { toString: () => string } }>;
@@ -54,7 +57,18 @@ function ZScorePill({ z }: { z?: number }) {
 
 export function ScreenerClient() {
   const [tab, setTab] = useState<TabKey>("all");
+  const [sortCol, setSortCol] = useState<SortColumn>("zscore");
+  const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [search, setSearch] = useState("");
+
+  const handleHeaderSort = (col: SortColumn) => {
+    if (sortCol === col) {
+      setSortDir((prev) => (prev === "desc" ? "asc" : "desc"));
+    } else {
+      setSortCol(col);
+      setSortDir("desc");
+    }
+  };
   const [assets, setAssets] = useState<ScreenerAssetRow[]>([]);
   const [decouplings, setDecouplings] = useState<CrossAssetDecouplingEvent[]>([]);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
@@ -156,6 +170,21 @@ export function ScreenerClient() {
 
   const filteredAssets = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const getSortVal = (row: ScreenerAssetRow): number | null => {
+      switch (sortCol) {
+        case "change1h":
+          return row.market?.change1hPct ?? null;
+        case "change24h":
+          return row.market?.change24hPct ?? null;
+        case "change7d":
+          return row.market?.change7dPct ?? null;
+        case "zscore":
+          return row.latestAttribution
+            ? Math.abs(row.latestAttribution.anomaly.zScore)
+            : null;
+      }
+    };
+
     return assets
       .filter((a) => {
         if (tab !== "all" && tab !== "wallet" && a.category !== tab) return false;
@@ -167,12 +196,17 @@ export function ScreenerClient() {
         );
       })
       .sort((a, b) => {
-        const az = Math.abs(a.latestAttribution?.anomaly.zScore ?? 0);
-        const bz = Math.abs(b.latestAttribution?.anomaly.zScore ?? 0);
-        if (bz !== az) return bz - az;
-        return (b.market?.volume24hUsd ?? 0) - (a.market?.volume24hUsd ?? 0);
+        const av = getSortVal(a);
+        const bv = getSortVal(b);
+        // Always push null / missing values to the bottom
+        if (av === null && bv === null) {
+          return (b.market?.volume24hUsd ?? 0) - (a.market?.volume24hUsd ?? 0);
+        }
+        if (av === null) return 1;
+        if (bv === null) return -1;
+        return sortDir === "desc" ? bv - av : av - bv;
       });
-  }, [assets, tab, search]);
+  }, [assets, tab, search, sortCol, sortDir]);
 
   return (
     <div style={{ display: "grid", gap: "20px" }}>
@@ -524,11 +558,62 @@ export function ScreenerClient() {
                 <tr>
                   <th>Asset</th>
                   <th>Price</th>
-                  <th>1h</th>
-                  <th>24h</th>
-                  <th>7d</th>
+                  <th>Market Cap</th>
+                  {(
+                    [
+                      ["change1h", "1h"],
+                      ["change24h", "24h"],
+                      ["change7d", "7d"],
+                    ] as Array<[SortColumn, string]>
+                  ).map(([col, label]) => {
+                    const active = sortCol === col;
+                    const arrow = active ? (sortDir === "desc" ? " ▼" : " ▲") : " ⇅";
+                    return (
+                      <th key={col}>
+                        <button
+                          type="button"
+                          onClick={() => handleHeaderSort(col)}
+                          style={{
+                            background: "transparent",
+                            border: "none",
+                            color: active ? "#f8fafc" : "var(--muted)",
+                            font: "inherit",
+                            textTransform: "inherit",
+                            letterSpacing: "inherit",
+                            cursor: "pointer",
+                            padding: 0,
+                          }}
+                          title={`Sort by ${label} (${active && sortDir === "desc" ? "lowest first" : "highest first"})`}
+                        >
+                          {label}
+                          <span style={{ opacity: active ? 1 : 0.45 }}>{arrow}</span>
+                        </button>
+                      </th>
+                    );
+                  })}
                   <th>24h Volume</th>
-                  <th>Vol Z-Score</th>
+                  <th>
+                    <button
+                      type="button"
+                      onClick={() => handleHeaderSort("zscore")}
+                      style={{
+                        background: "transparent",
+                        border: "none",
+                        color: sortCol === "zscore" ? "#f8fafc" : "var(--muted)",
+                        font: "inherit",
+                        textTransform: "inherit",
+                        letterSpacing: "inherit",
+                        cursor: "pointer",
+                        padding: 0,
+                      }}
+                      title="Sort by Volatility Z-Score"
+                    >
+                      Vol Z-Score
+                      <span style={{ opacity: sortCol === "zscore" ? 1 : 0.45 }}>
+                        {sortCol === "zscore" ? (sortDir === "desc" ? " ▼" : " ▲") : " ⇅"}
+                      </span>
+                    </button>
+                  </th>
                   <th>Primary Catalyst</th>
                   <th>Grounded Root Cause</th>
                 </tr>
@@ -536,13 +621,13 @@ export function ScreenerClient() {
               <tbody>
                 {loading && assets.length === 0 ? (
                   <tr>
-                    <td colSpan={9} style={{ textAlign: "center", padding: "32px", color: "var(--muted)" }}>
+                    <td colSpan={10} style={{ textAlign: "center", padding: "32px", color: "var(--muted)" }}>
                       Loading live screener from CoinGecko API...
                     </td>
                   </tr>
                 ) : filteredAssets.length === 0 ? (
                   <tr>
-                    <td colSpan={9} style={{ textAlign: "center", padding: "32px", color: "var(--muted)" }}>
+                    <td colSpan={10} style={{ textAlign: "center", padding: "32px", color: "var(--muted)" }}>
                       No assets match your filter.
                     </td>
                   </tr>
@@ -569,6 +654,9 @@ export function ScreenerClient() {
                         </td>
                         <td className="tabular" style={{ fontWeight: 600 }}>
                           {formatUsd(row.market?.priceUsd)}
+                        </td>
+                        <td className="tabular" style={{ color: "#cbd5e1" }}>
+                          {formatUsd(row.market?.marketCapUsd)}
                         </td>
                         <td
                           className="tabular"

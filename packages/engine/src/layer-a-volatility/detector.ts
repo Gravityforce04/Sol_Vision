@@ -61,6 +61,31 @@ export function detectVolatilityAnomaly(
   const isPriceShock =
     (window === "4h" || window === "24h") && absRet >= singleCandleThreshold;
 
+  // Also check rolling ~24h cumulative return inside intraday candle series (e.g., 1h/4h scans)
+  // so steady >5% (>3.5% RWA) moves spread across several candles within 24h are always caught.
+  let rolling24hReturnPct: number | null = null;
+  let isRolling24hShock = false;
+  const latestCandle = candles[candles.length - 1]!;
+  const target24hAgoMs = latestCandle.timestamp - 24 * 60 * 60 * 1000;
+  let base24hCandle = candles[0]!;
+  let bestDiff = Infinity;
+  for (const c of candles) {
+    const diff = Math.abs(c.timestamp - target24hAgoMs);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      base24hCandle = c;
+    }
+  }
+  if (
+    base24hCandle.timestamp < latestCandle.timestamp &&
+    bestDiff <= 6 * 60 * 60 * 1000 &&
+    base24hCandle.close > 0
+  ) {
+    rolling24hReturnPct =
+      ((latestCandle.close - base24hCandle.close) / base24hCandle.close) * 100;
+    isRolling24hShock = Math.abs(rolling24hReturnPct) >= singleCandleThreshold;
+  }
+
   // Check 3-candle cumulative regime move on daily (24h) series so sustained multi-day selloffs
   // (e.g., Wed->Sun -15% drawdown) are detected even as rolling sigma expands.
   let isMultiDayRegime = false;
@@ -73,7 +98,13 @@ export function detectVolatilityAnomaly(
     }
   }
 
-  if (!isZScoreSpike && !isVolumeSpike && !isPriceShock && !isMultiDayRegime) {
+  if (
+    !isZScoreSpike &&
+    !isVolumeSpike &&
+    !isPriceShock &&
+    !isRolling24hShock &&
+    !isMultiDayRegime
+  ) {
     return null;
   }
 
@@ -83,7 +114,6 @@ export function detectVolatilityAnomaly(
     benchmarkId: asset.benchmarkId,
   });
 
-  const latestCandle = candles[candles.length - 1]!;
   let triggerReason: AnomalyEvent["triggerReason"];
   if (isZScoreSpike && isVolumeSpike) {
     triggerReason = "both";
@@ -91,11 +121,16 @@ export function detectVolatilityAnomaly(
     triggerReason = "z_score";
   } else if (isVolumeSpike) {
     triggerReason = "volume_spike";
-  } else if (isPriceShock) {
+  } else if (isPriceShock || isRolling24hShock) {
     triggerReason = "price_shock";
   } else {
     triggerReason = "multi_day_regime";
   }
+
+  const effectiveReturnPct =
+    !isZScoreSpike && !isPriceShock && isRolling24hShock && rolling24hReturnPct !== null
+      ? rolling24hReturnPct
+      : stats.latestReturnPct;
 
   return {
     id: `${asset.id}-${window}-${latestCandle.timestamp}`,
@@ -104,13 +139,17 @@ export function detectVolatilityAnomaly(
     window,
     detectedAt: new Date(latestCandle.timestamp).toISOString(),
     timestampMs: latestCandle.timestamp,
-    direction: stats.latestReturnPct >= 0 ? "up" : "down",
+    direction: effectiveReturnPct >= 0 ? "up" : "down",
     priceUsd: latestCandle.close,
-    returnPct: Number(stats.latestReturnPct.toFixed(3)),
+    returnPct: Number(effectiveReturnPct.toFixed(3)),
     zScore: Number(stats.zScore.toFixed(3)),
     realizedVolatilityPct: Number(stats.realizedVolatilityPct.toFixed(3)),
     volumeRatioVs7dMa: Number(stats.volumeRatioVs7dMa.toFixed(2)),
-    severity: classifySeverity(absZ, stats.volumeRatioVs7dMa, absRet),
+    severity: classifySeverity(
+      absZ,
+      stats.volumeRatioVs7dMa,
+      Math.max(absRet, Math.abs(effectiveReturnPct)),
+    ),
     triggerReason,
     divergence,
   };

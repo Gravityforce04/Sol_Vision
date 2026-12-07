@@ -218,10 +218,47 @@ export class CoinGeckoClient {
   }
 
   /**
-   * Fetch true daily candles (90 points for 90 days) via `/coins/{id}/market_chart?interval=daily`
-   * so 90-day Volatility DNA analysis isn't limited to CoinGecko `/ohlc`'s coarse 4-day buckets.
+   * Fetch intraday 5-minute candles over the last 1h, 4h, or 24h using `/market_chart?days=1`.
    */
-  async getDailyCandles(coinId: string, days = 90): Promise<OhlcvCandle[]> {
+  async getIntradayCandles(
+    coinId: string,
+    hours: 1 | 4 | 24,
+  ): Promise<OhlcvCandle[]> {
+    const chart = await this.request<CoinGeckoMarketChartResponse>(
+      COINGECKO_ENDPOINTS.COIN_MARKET_CHART(coinId),
+      { vs_currency: "usd", days: 1 },
+      COINGECKO_CACHE_TTL_MS.OHLCV_INTRADAY,
+    );
+
+    const prices = chart.prices ?? [];
+    const volumes = chart.total_volumes ?? [];
+    const cutoffMs = Date.now() - hours * 60 * 60 * 1000;
+    const filtered = prices.filter(([ts]) => ts >= cutoffMs);
+    const series = filtered.length >= 6 ? filtered : prices.slice(-Math.max(12, hours * 12));
+
+    const candles: OhlcvCandle[] = [];
+    for (let i = 0; i < series.length; i++) {
+      const [timestamp, close] = series[i]!;
+      const open = i > 0 ? series[i - 1]![1] : close;
+      candles.push({
+        timestamp,
+        open,
+        high: Math.max(open, close),
+        low: Math.min(open, close),
+        close,
+        volume: findNearestVolume(volumes, timestamp),
+      });
+    }
+    return candles;
+  }
+
+  /**
+   * Fetch true daily candles (3m=90d, 1y=365d, max=from listing to now) via `/market_chart?interval=daily`.
+   */
+  async getDailyCandles(
+    coinId: string,
+    days: number | "max" = 90,
+  ): Promise<OhlcvCandle[]> {
     const chart = await this.request<CoinGeckoMarketChartResponse>(
       COINGECKO_ENDPOINTS.COIN_MARKET_CHART(coinId),
       { vs_currency: "usd", days, interval: "daily" },

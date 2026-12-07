@@ -54,9 +54,19 @@ export interface EventLookupResponse {
   item: AttributedAnomaly;
 }
 
+export interface NewsCategoryBreakdownItem {
+  tag: string;
+  label: string;
+  shortLabel: string;
+  colorHex: string;
+  count: number;
+  latestTitle: string | null;
+}
+
 export interface NewsImpactResponse {
   attribution: string;
   globalRegime: GlobalMarketRegime;
+  categoryBreakdown: NewsCategoryBreakdownItem[];
   themes: Array<{ id: string; label: string; colorHex: string }>;
   count: number;
   items: NewsWithTokenImpact[];

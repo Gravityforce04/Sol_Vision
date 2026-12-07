@@ -1,4 +1,13 @@
-export type VolatilityWindow = "15m" | "1h" | "4h" | "24h";
+export type VolatilityWindow =
+  | "15m"
+  | "1h"
+  | "4h"
+  | "24h"
+  | "7d"
+  | "1m"
+  | "3m"
+  | "1y"
+  | "max";
 
 export type AnomalySeverity = "moderate" | "high" | "extreme";
 

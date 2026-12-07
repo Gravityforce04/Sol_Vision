@@ -19,11 +19,13 @@ export interface PollRunSummary {
   completedAt: string;
 }
 
-const WINDOW_TO_DAYS: Record<VolatilityWindow, 1 | 7 | 14 | 30> = {
+const WINDOW_TO_DAYS: Partial<Record<VolatilityWindow, 1 | 7 | 14 | 30>> = {
   "15m": 1,
   "1h": 7,
   "4h": 14,
   "24h": 30,
+  "7d": 7,
+  "1m": 30,
 };
 
 /**
@@ -58,7 +60,7 @@ export class VolatilityPoller {
     window: VolatilityWindow,
     options?: { limit?: number },
   ): Promise<PollRunSummary> {
-    const days = WINDOW_TO_DAYS[window];
+    const days = WINDOW_TO_DAYS[window] ?? 7;
     const assets: WatchlistAsset[] = options?.limit
       ? this.ctx.watchlist.slice(0, options.limit)
       : this.ctx.watchlist;
@@ -67,8 +69,12 @@ export class VolatilityPoller {
     const candleCache = new Map<string, OhlcvCandle[]>();
 
     // Ingest fresh Layer B catalyst events across all 5 categories
-    const liveCatalysts = await this.ctx.catalysts.fetchAllRecentEvents();
+    const [liveCatalysts, snapshots] = await Promise.all([
+      this.ctx.catalysts.fetchAllRecentEvents(),
+      this.ctx.repo.listMarketSnapshots(),
+    ]);
     await this.ctx.repo.saveCatalystEvents(liveCatalysts);
+    const snapByAsset = new Map(snapshots.map((s) => [s.assetId, s]));
 
     // Pre-fetch benchmark candles once per poll cycle
     const benchmarkIds = [...new Set(assets.map((a) => a.benchmarkId))];
@@ -105,12 +111,60 @@ export class VolatilityPoller {
         }
 
         const benchmarkCandles = candleCache.get(asset.benchmarkId) ?? candles;
-        const anomaly = detectVolatilityAnomaly({
+        let anomaly = detectVolatilityAnomaly({
           asset,
           candles,
           benchmarkCandles,
           window,
         });
+
+        // Fallback: if live 24h market snapshot moved >= 5% (>= 3.5% for RWAs) — e.g. SUI/BONK —
+        // always flag a 24h price_shock anomaly so large 24h movers never show "Normal regime".
+        if (!anomaly) {
+          const snap = snapByAsset.get(asset.id);
+          const benchSnap = snapByAsset.get(asset.benchmarkId);
+          const threshold = asset.category === "tokenized_rwa" ? 3.5 : 5.0;
+          if (snap && Math.abs(snap.change24hPct) >= threshold) {
+            const benchRet = benchSnap?.change24hPct ?? 0;
+            const residual = Number((snap.change24hPct - benchRet).toFixed(3));
+            const estZ = Number(
+              ((snap.change24hPct / (threshold / 2.5))).toFixed(2),
+            );
+            const nowMs = Date.now();
+            anomaly = {
+              id: `${asset.id}-24h-snap-${Math.floor(nowMs / (3600_000))}`,
+              assetId: asset.id,
+              symbol: asset.symbol,
+              window: "24h",
+              detectedAt: new Date(nowMs).toISOString(),
+              timestampMs: nowMs,
+              direction: snap.change24hPct >= 0 ? "up" : "down",
+              priceUsd: snap.priceUsd,
+              returnPct: Number(snap.change24hPct.toFixed(3)),
+              zScore: estZ,
+              realizedVolatilityPct: Number(
+                Math.abs(snap.change24hPct).toFixed(2),
+              ),
+              volumeRatioVs7dMa: 1.5,
+              severity:
+                Math.abs(snap.change24hPct) >= 10
+                  ? "extreme"
+                  : Math.abs(snap.change24hPct) >= 7
+                    ? "high"
+                    : "moderate",
+              triggerReason: "price_shock",
+              divergence: {
+                benchmarkId: asset.benchmarkId,
+                benchmarkReturnPct: Number(benchRet.toFixed(3)),
+                estimatedBeta: 1,
+                expectedReturnPct: Number(benchRet.toFixed(3)),
+                residualReturnPct: residual,
+                residualZScore: Number((residual / 2.0).toFixed(2)),
+                isIdiosyncratic: Math.abs(residual) >= 2.5,
+              },
+            };
+          }
+        }
 
         if (anomaly) {
           const attribution = await attributeVolatilityAnomaly({
@@ -150,20 +204,22 @@ export class VolatilityPoller {
       return;
     }
 
-    void this.pollMarketSnapshots().catch((err) =>
-      console.error("[cvae-poller] Snapshot sync failed:", err),
-    );
-    void this.pollVolatilityWindow("1h").catch((err) =>
-      console.error("[cvae-poller] Initial 1h scan failed:", err),
-    );
+    void this.pollMarketSnapshots()
+      .catch((err) => console.error("[cvae-poller] Snapshot sync failed:", err))
+      .then(() =>
+        this.pollVolatilityWindow("1h").catch((err) =>
+          console.error("[cvae-poller] Initial 1h scan failed:", err),
+        ),
+      );
 
     this.intradayTimer = setInterval(() => {
-      void this.pollMarketSnapshots().catch((err) =>
-        console.error("[cvae-poller] 5m snapshot error:", err),
-      );
-      void this.pollVolatilityWindow("1h").catch((err) =>
-        console.error("[cvae-poller] 5m 1h-window error:", err),
-      );
+      void this.pollMarketSnapshots()
+        .catch((err) => console.error("[cvae-poller] 5m snapshot error:", err))
+        .then(() =>
+          this.pollVolatilityWindow("1h").catch((err) =>
+            console.error("[cvae-poller] 5m 1h-window error:", err),
+          ),
+        );
     }, 5 * 60 * 1000);
 
     this.macroTimer = setInterval(() => {
