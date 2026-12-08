@@ -10,6 +10,8 @@ import { radarRoutes } from "./routes/radar.js";
 import { portfolioRoutes } from "./routes/portfolio.js";
 import { webhookRoutes } from "./routes/webhooks.js";
 import { newsRoutes } from "./routes/news.js";
+import { getAppContext } from "./services/context.js";
+import { getVolatilityPoller } from "./services/poller.js";
 
 export function createApp() {
   const app = new Hono();
@@ -25,14 +27,24 @@ export function createApp() {
 
   app.use("/api/*", createIpRateLimiter());
 
-  app.get("/health", (c) =>
-    c.json({
+  app.get("/health", async (c) => {
+    const ctx = getAppContext();
+    const poller = getVolatilityPoller(ctx);
+    const [snaps, attrs] = await Promise.all([
+      ctx.repo.listMarketSnapshots(),
+      ctx.repo.listAttributedAnomalies(200),
+    ]);
+    return c.json({
       status: "ok",
       service: "solvision-api",
       attribution: "Data powered by CoinGecko API",
+      hasCoinGeckoKey: ctx.hasCoinGeckoKey,
+      snapshotsCount: snaps.length,
+      attributionsCount: attrs.length,
+      lastSyncedAt: poller.lastSyncedAt,
       timestamp: new Date().toISOString(),
-    }),
-  );
+    });
+  });
 
   app.route("/api/v1/screener", screenerRoutes);
   app.route("/api/v1/attributions", attributionRoutes);

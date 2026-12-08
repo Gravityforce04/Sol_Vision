@@ -6,7 +6,7 @@ import { getVolatilityPoller } from "./services/poller.js";
 
 const ctx = getAppContext();
 const poller = getVolatilityPoller(ctx);
-const port = Number(process.env.API_PORT ?? 4000);
+const port = Number(process.env.PORT ?? process.env.API_PORT ?? 4000);
 const app = createApp();
 
 serve({ fetch: app.fetch, port }, (info) => {

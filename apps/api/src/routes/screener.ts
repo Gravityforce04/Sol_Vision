@@ -11,6 +11,7 @@ import { getVolatilityPoller, type PollRunSummary } from "../services/poller.js"
 export const screenerRoutes = new Hono();
 
 let inflightSync: Promise<{ snapshotsCount: number; summary: PollRunSummary }> | null = null;
+let inflightSnapshotHydrate: Promise<number> | null = null;
 let lastManualSyncMs = 0;
 const MANUAL_SYNC_COOLDOWN_MS = 45_000;
 
@@ -29,6 +30,7 @@ const VALID_WINDOWS = new Set<VolatilityWindow>([
 /**
  * GET /api/v1/screener
  * Returns curated watchlist assets enriched with latest market snapshots & top attributed catalyst.
+ * Auto-hydrates snapshots once on cold start (e.g. Render wake-up) so the first visitor never sees empty prices.
  */
 screenerRoutes.get("/", async (c) => {
   const ctx = getAppContext();
@@ -39,10 +41,23 @@ screenerRoutes.get("/", async (c) => {
     ? ctx.watchlist.filter((a) => a.category === category)
     : ctx.watchlist;
 
-  const [snapshots, recentAttributions] = await Promise.all([
+  let [snapshots, recentAttributions] = await Promise.all([
     ctx.repo.listMarketSnapshots(),
     ctx.repo.listAttributedAnomalies(150),
   ]);
+
+  if (snapshots.length === 0 && ctx.hasCoinGeckoKey) {
+    if (!inflightSnapshotHydrate) {
+      inflightSnapshotHydrate = poller
+        .pollMarketSnapshots()
+        .catch(() => 0)
+        .finally(() => {
+          inflightSnapshotHydrate = null;
+        });
+    }
+    await inflightSnapshotHydrate;
+    snapshots = await ctx.repo.listMarketSnapshots();
+  }
 
   const snapByAsset = new Map(snapshots.map((s) => [s.assetId, s]));
   const latestAttrByAsset = new Map<string, (typeof recentAttributions)[number]>();

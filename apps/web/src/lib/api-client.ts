@@ -13,8 +13,9 @@ import type {
   WatchlistAsset,
 } from "@cvae/shared";
 
-export const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+export const API_BASE = (
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000"
+).replace(/\/+$/, "");
 
 export interface ScreenerAssetRow extends WatchlistAsset {
   market: MarketSnapshot | null;

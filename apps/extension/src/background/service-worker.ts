@@ -1,7 +1,7 @@
 /**
- * Chrome MV3 Background Service Worker.
- * Fetches & caches live volatility attribution data from `@cvae/api` (default http://localhost:4000)
- * and serves both the content script overlay and the Chrome Side Panel.
+ * Chrome MV3 Background Service Worker for SolVision.
+ * Fetches & caches live volatility attribution data from the configured SolVision API
+ * (Render URL or http://localhost:4000) and serves the content script overlay.
  */
 export const DEFAULT_API_BASE_URL = "http://localhost:4000";
 
@@ -39,16 +39,38 @@ interface ScreenerAssetSummary {
 
 let cachedAssets: ScreenerAssetSummary[] = [];
 let cacheExpiresAt = 0;
+let cachedApiBase = DEFAULT_API_BASE_URL;
+
+async function getConfiguredApiBase(): Promise<string> {
+  if (typeof chrome !== "undefined" && chrome.storage?.local) {
+    return new Promise((resolve) => {
+      chrome.storage.local.get(["solvisionApiBase"], (res) => {
+        const stored =
+          typeof res.solvisionApiBase === "string"
+            ? res.solvisionApiBase.trim().replace(/\/+$/, "")
+            : "";
+        resolve(stored || DEFAULT_API_BASE_URL);
+      });
+    });
+  }
+  return DEFAULT_API_BASE_URL;
+}
 
 async function getScreenerAssets(): Promise<ScreenerAssetSummary[]> {
-  if (Date.now() < cacheExpiresAt && cachedAssets.length > 0) {
+  const apiBase = await getConfiguredApiBase();
+  if (
+    apiBase === cachedApiBase &&
+    Date.now() < cacheExpiresAt &&
+    cachedAssets.length > 0
+  ) {
     return cachedAssets;
   }
-  const res = await fetch(`${DEFAULT_API_BASE_URL}/api/v1/screener`);
+  const res = await fetch(`${apiBase}/api/v1/screener`);
   if (!res.ok) {
     throw new Error(`API ${res.status}`);
   }
   const data = (await res.json()) as { assets?: ScreenerAssetSummary[] };
+  cachedApiBase = apiBase;
   cachedAssets = data.assets ?? [];
   cacheExpiresAt = Date.now() + 60_000;
   return cachedAssets;
@@ -70,24 +92,14 @@ function matchAsset(
   );
 }
 
-if (typeof chrome !== "undefined" && chrome.sidePanel?.setPanelBehavior) {
-  void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
-}
-
 if (typeof chrome !== "undefined" && chrome.runtime?.onMessage) {
-  chrome.runtime.onMessage.addListener((rawMsg, sender, sendResponse) => {
+  chrome.runtime.onMessage.addListener((rawMsg, _sender, sendResponse) => {
     const msg = rawMsg as {
       type?: string;
       tickers?: string[];
       addresses?: string[];
       query?: string;
     };
-
-    if (msg.type === "OPEN_SIDE_PANEL" && sender.tab?.id) {
-      void chrome.sidePanel.open({ tabId: sender.tab.id });
-      sendResponse({ ok: true });
-      return false;
-    }
 
     if (msg.type === "GET_ALL_ASSETS") {
       getScreenerAssets()

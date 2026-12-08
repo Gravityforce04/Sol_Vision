@@ -124,7 +124,7 @@
           </div>
           <div class="foot">
             <span>Data powered by CoinGecko API</span>
-            <button class="link" id="cvae-open-panel">Side Panel ↗</button>
+            <a class="link" href="https://solvision-web.vercel.app/assets/${encodeURIComponent(asset.id)}" target="_blank" rel="noreferrer">SolVision ↗</a>
           </div>
         </div>
         <button class="pill" id="cvae-toggle">
@@ -136,14 +136,9 @@
 
     const card = shadow.getElementById("cvae-card");
     const toggle = shadow.getElementById("cvae-toggle");
-    const panelBtn = shadow.getElementById("cvae-open-panel");
 
     toggle?.addEventListener("click", () => {
       card?.classList.toggle("open");
-    });
-
-    panelBtn?.addEventListener("click", () => {
-      chrome.runtime.sendMessage({ type: "OPEN_SIDE_PANEL" });
     });
   }
 

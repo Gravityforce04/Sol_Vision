@@ -21,6 +21,15 @@ declare namespace chrome {
     function open(options: { windowId?: number; tabId?: number }): Promise<void>;
     function setPanelBehavior(options: { openPanelOnActionClick?: boolean }): Promise<void>;
   }
+  namespace storage {
+    const local: {
+      get(
+        keys: string | string[],
+        cb: (items: Record<string, unknown>) => void,
+      ): void;
+      set(items: Record<string, unknown>, cb?: () => void): void;
+    };
+  }
   namespace tabs {
     function query(
       queryInfo: { active?: boolean; currentWindow?: boolean },

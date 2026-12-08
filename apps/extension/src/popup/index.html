@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SolVision Popup</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 400px;
+        min-height: 520px;
+        max-height: 580px;
+        background: #060911;
+        color: #e2e8f0;
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: 12px;
+        overflow-x: hidden;
+        overflow-y: auto;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+      }
+      .shell {
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        flex: 1;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .brand-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #60a5fa;
+        box-shadow: 0 0 10px rgba(96, 165, 250, 0.8);
+      }
+      h1 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #f8fafc;
+      }
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .btn {
+        background: #0f172a;
+        color: #e2e8f0;
+        border: 1px solid #263248;
+        border-radius: 7px;
+        padding: 5px 9px;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .btn:hover {
+        border-color: #60a5fa;
+        color: #ffffff;
+      }
+      .btn.active {
+        background: rgba(59, 130, 246, 0.2);
+        border-color: #60a5fa;
+        color: #ffffff;
+      }
+      .tabs-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 6px;
+      }
+      .pill-group {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      .pill-btn {
+        background: #0d1424;
+        color: #94a3b8;
+        border: 1px solid #1e293b;
+        border-radius: 999px;
+        padding: 3px 9px;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .pill-btn.active {
+        background: rgba(59, 130, 246, 0.22);
+        border-color: rgba(96, 165, 250, 0.65);
+        color: #f8fafc;
+      }
+      .input,
+      select {
+        width: 100%;
+        background: #0d1424;
+        color: #f8fafc;
+        border: 1px solid #263248;
+        border-radius: 8px;
+        padding: 6px 9px;
+        font-size: 12px;
+        outline: none;
+      }
+      .input:focus,
+      select:focus {
+        border-color: #60a5fa;
+      }
+      .card {
+        background: rgba(13, 20, 36, 0.92);
+        border: 1px solid #1e293b;
+        border-radius: 10px;
+        padding: 10px 11px;
+      }
+      .tag {
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 6px;
+        font-size: 10px;
+        font-weight: 700;
+        background: rgba(59, 130, 246, 0.18);
+        border: 1px solid rgba(96, 165, 250, 0.45);
+        color: #bfdbfe;
+      }
+      .muted {
+        color: #94a3b8;
+        font-size: 11px;
+      }
+      .pos {
+        color: #22c55e;
+      }
+      .neg {
+        color: #ef4444;
+      }
+      .chart-box {
+        background: #080d19;
+        border: 1px solid #172033;
+        border-radius: 8px;
+        padding: 8px;
+        margin-top: 8px;
+      }
+      .chart-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 6px;
+      }
+      .tf-row {
+        display: flex;
+        gap: 4px;
+      }
+      .tf-btn {
+        background: transparent;
+        color: #94a3b8;
+        border: 1px solid #1e293b;
+        border-radius: 5px;
+        padding: 2px 6px;
+        font-size: 10px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .tf-btn.active {
+        background: rgba(59, 130, 246, 0.25);
+        border-color: #60a5fa;
+        color: #ffffff;
+      }
+      .news-item {
+        padding: 8px 0;
+        border-bottom: 1px solid #172033;
+      }
+      .news-item:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+      }
+      .settings-panel {
+        display: none;
+        background: #0b1220;
+        border: 1px solid #263248;
+        border-radius: 8px;
+        padding: 8px;
+      }
+      .settings-panel.open {
+        display: grid;
+        gap: 6px;
+      }
+      footer {
+        padding: 8px 12px;
+        border-top: 1px solid #172033;
+        background: #05080f;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 11px;
+        color: #94a3b8;
+      }
+      a {
+        color: #60a5fa;
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header>
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <h1>SolVision</h1>
+        </div>
+        <div class="header-actions">
+          <button id="tab-assets" class="btn active" type="button">Assets</button>
+          <button id="tab-news" class="btn" type="button">News</button>
+          <button id="settings-btn" class="btn" type="button" title="Configure API URL">⚙</button>
+          <button id="refresh-btn" class="btn" type="button" title="Refresh">↻</button>
+        </div>
+      </header>
+
+      <div id="settings-panel" class="settings-panel">
+        <label class="muted" for="api-url-input">Backend API URL (Render or localhost):</label>
+        <div style="display:flex;gap:6px;">
+          <input id="api-url-input" class="input" type="text" placeholder="https://your-api.onrender.com" />
+          <button id="save-api-btn" class="btn active" type="button">Save</button>
+        </div>
+      </div>
+
+      <div id="assets-controls" style="display:grid;gap:7px;">
+        <div class="tabs-row">
+          <div class="pill-group" id="category-pills">
+            <button class="pill-btn active" data-cat="all" type="button">All</button>
+            <button class="pill-btn" data-cat="solana_token" type="button">Solana</button>
+            <button class="pill-btn" data-cat="major_crypto" type="button">Major</button>
+            <button class="pill-btn" data-cat="tokenized_rwa" type="button">RWA</button>
+          </div>
+          <span id="asset-count" class="muted">0 assets</span>
+        </div>
+        <input id="search-input" class="input" type="text" placeholder="Search symbol or name (e.g. SOL, NVDAx, BONK)..." />
+        <select id="asset-select"></select>
+      </div>
+
+      <div id="content">
+        <div class="card muted">Loading SolVision live market &amp; catalyst data...</div>
+      </div>
+    </div>
+
+    <footer>
+      <span>● Data powered by CoinGecko API</span>
+      <a href="https://solvision-web.vercel.app/" target="_blank" rel="noreferrer">
+        Open SolVision ↗
+      </a>
+    </footer>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
