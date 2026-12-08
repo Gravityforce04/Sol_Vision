@@ -31,6 +31,7 @@ export function openSqliteDatabase(databaseUrl?: string): DatabaseSync {
 
   const db = new DatabaseSync(dbPath);
   db.exec("PRAGMA journal_mode = WAL;");
+  db.exec("PRAGMA busy_timeout = 10000;");
   const schemaPath = fileURLToPath(new URL("./schema.sql", import.meta.url));
   const schemaSql = readFileSync(schemaPath, "utf-8");
   db.exec(schemaSql);

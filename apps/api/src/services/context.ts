@@ -76,14 +76,14 @@ export function getAppContext(): AppContext {
   const repo = new SqliteAttributionRepository(db);
 
   let cache: CacheAdapter;
+  const upstashUrl = process.env.UPSTASH_REDIS_REST_URL?.trim() ?? "";
+  const upstashToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim() ?? "";
   if (
-    process.env.UPSTASH_REDIS_REST_URL &&
-    process.env.UPSTASH_REDIS_REST_TOKEN
+    /^https?:\/\//i.test(upstashUrl) &&
+    upstashToken.length > 0 &&
+    !upstashToken.startsWith("<")
   ) {
-    cache = new UpstashRedisCache(
-      process.env.UPSTASH_REDIS_REST_URL,
-      process.env.UPSTASH_REDIS_REST_TOKEN,
-    );
+    cache = new UpstashRedisCache(upstashUrl, upstashToken);
   } else {
     cache = new SqliteCacheAdapter(db);
   }
