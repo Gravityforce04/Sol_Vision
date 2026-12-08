@@ -41,6 +41,7 @@ export interface CoinGeckoNewsItem {
   description: string;
   url: string;
   news_site: string;
+  thumb_2x?: string;
   created_at: number;
 }
 

@@ -133,7 +133,7 @@ export class VolatilityPoller {
             );
             const nowMs = Date.now();
             anomaly = {
-              id: `${asset.id}-24h-snap-${Math.floor(nowMs / (3600_000))}`,
+              id: `${asset.id}-24h-snap-${Math.floor(nowMs / (6 * 3600_000))}`,
               assetId: asset.id,
               symbol: asset.symbol,
               window: "24h",

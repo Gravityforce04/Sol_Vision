@@ -7,7 +7,9 @@ import type {
   WatchlistAsset,
 } from "@cvae/shared";
 import { matchEntitiesInText } from "../layer-b-catalysts/news-provider.js";
+import { deduplicateCatalystEvents } from "../layer-b-catalysts/aggregator.js";
 import { attributeVolatilityAnomaly } from "./attributor.js";
+import { deduplicateAttributedAnomalies } from "./dedup.js";
 import { detectCrossAssetDecouplings } from "./decoupling.js";
 import { computeVolatilityDna } from "./dna.js";
 
@@ -283,5 +285,136 @@ describe("Layer B & C: Entity Matching, Attribution, Decoupling Radar & DNA", ()
     assert.equal(dna.totalSignificantMoves, 1);
     assert.equal(dna.breakdown[0]!.category, "NEWS_SHOCK");
     assert.equal(dna.breakdown[0]!.sharePct, 100);
+  });
+
+  it("deduplicates repeated news stories across feeds while keeping higher-quality items with images", () => {
+    const now = Date.now();
+    const events: RawCatalystEvent[] = [
+      {
+        id: "rss-1",
+        category: "NEWS_SHOCK",
+        sourceType: "rss",
+        sourceName: "CoinDesk",
+        sourceUrl: "https://coindesk.com/markets/quantum-elliptic-curve-rsa-warning/",
+        title: "Quantum researchers warn elliptic curve RSA encryption faces faster break timeline",
+        summary: "Short summary.",
+        occurredAt: new Date(now - 30 * 60_000).toISOString(),
+        assetIds: ["bitcoin"],
+        chain: "global",
+        authorityScore: 0.72,
+      },
+      {
+        id: "cg-1",
+        category: "NEWS_SHOCK",
+        sourceType: "coingecko_news",
+        sourceName: "CoinGecko News",
+        sourceUrl: "https://www.coindesk.com/markets/quantum-elliptic-curve-rsa-warning",
+        title: "Quantum researchers warn elliptic curve RSA encryption faces faster break timeline",
+        summary:
+          "Detailed report covering accelerated quantum computing breakthroughs and impact on elliptic curve and RSA encryption across crypto.",
+        occurredAt: new Date(now - 20 * 60_000).toISOString(),
+        assetIds: ["bitcoin", "solana"],
+        chain: "global",
+        authorityScore: 0.85,
+        imageUrl: "https://assets.coingecko.com/news/quantum.png",
+      },
+      {
+        id: "rss-2",
+        category: "NEWS_SHOCK",
+        sourceType: "rss",
+        sourceName: "Decrypt",
+        sourceUrl: "https://decrypt.co/quantum-warning-story",
+        title: "Quantum researchers warn elliptic curve and RSA encryption faces faster break timeline",
+        summary: "Syndicated rewrite of the same quantum encryption headline.",
+        occurredAt: new Date(now - 10 * 60_000).toISOString(),
+        assetIds: ["bitcoin"],
+        chain: "global",
+        authorityScore: 0.7,
+      },
+      {
+        id: "cg-2",
+        category: "CHAIN_UPGRADE",
+        sourceType: "github_release",
+        sourceName: "GitHub",
+        sourceUrl: "https://github.com/firedancer-io/firedancer/releases/tag/v1.0",
+        title: "Solana Firedancer Validator Upgrade Ships Mainnet Client",
+        summary: "Distinct protocol upgrade story.",
+        occurredAt: new Date(now - 5 * 60_000).toISOString(),
+        assetIds: ["solana"],
+        chain: "solana",
+        authorityScore: 0.9,
+      },
+    ];
+
+    const deduped = deduplicateCatalystEvents(events);
+    assert.equal(deduped.length, 2);
+    assert.ok(deduped.some((e) => e.id === "cg-1" && Boolean(e.imageUrl)));
+    assert.ok(deduped.some((e) => e.id === "cg-2"));
+  });
+
+  it("deduplicates repeated MARKET_BETA attributions for the same asset within 18h", () => {
+    const baseTs = Date.now() - 2 * 3600_000;
+    const makeBeta = (id: string, offsetMin: number, z: number, conf: number): AttributedAnomaly => ({
+      anomaly: makeAnomaly({
+        id,
+        assetId: "solana",
+        symbol: "SOL",
+        timestampMs: baseTs + offsetMin * 60_000,
+        detectedAt: new Date(baseTs + offsetMin * 60_000).toISOString(),
+        direction: "down",
+        returnPct: -6.2,
+        zScore: z,
+      }),
+      attribution: {
+        eventId: id,
+        assetId: "solana",
+        symbol: "SOL",
+        primaryCatalystTag: "MARKET_BETA",
+        secondaryTags: [],
+        confidenceScore: conf,
+        explanation: "SOL moved -6.2% tracking broader BTC beta selloff.",
+        isMarketBeta: true,
+        sources: [],
+        modelUsed: "deterministic-beta-filter",
+        attributedAt: new Date(baseTs + offsetMin * 60_000).toISOString(),
+      },
+    });
+
+    const distinctUpgrade: AttributedAnomaly = {
+      anomaly: makeAnomaly({
+        id: "sol-upgrade-1",
+        assetId: "solana",
+        symbol: "SOL",
+        timestampMs: baseTs + 90 * 60_000,
+        detectedAt: new Date(baseTs + 90 * 60_000).toISOString(),
+        direction: "up",
+        returnPct: 8.1,
+        zScore: 3.8,
+      }),
+      attribution: {
+        eventId: "sol-upgrade-1",
+        assetId: "solana",
+        symbol: "SOL",
+        primaryCatalystTag: "CHAIN_UPGRADE",
+        secondaryTags: [],
+        confidenceScore: 90,
+        explanation: "SOL surged on Firedancer validator upgrade release.",
+        isMarketBeta: false,
+        sources: [],
+        modelUsed: "gemini-3.5-flash-lite",
+        attributedAt: new Date(baseTs + 90 * 60_000).toISOString(),
+      },
+    };
+
+    const result = deduplicateAttributedAnomalies([
+      makeBeta("beta-1", 0, -2.6, 70),
+      makeBeta("beta-2", 60, -3.4, 82),
+      makeBeta("beta-3", 120, -2.8, 74),
+      distinctUpgrade,
+    ]);
+
+    assert.equal(result.length, 2);
+    assert.ok(result.some((r) => r.anomaly.id === "beta-2"));
+    assert.ok(result.some((r) => r.anomaly.id === "sol-upgrade-1"));
   });
 });

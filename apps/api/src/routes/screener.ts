@@ -1,10 +1,18 @@
 import { Hono } from "hono";
-import { computeRollingVolatilityStats } from "@cvae/engine";
+import {
+  computeRollingVolatilityStats,
+  deduplicateAttributedAnomalies,
+} from "@cvae/engine";
 import type { OhlcvCandle, VolatilityWindow } from "@cvae/shared";
+import { isAuthorizedSyncRequest } from "../middleware/security.js";
 import { getAppContext } from "../services/context.js";
-import { getVolatilityPoller } from "../services/poller.js";
+import { getVolatilityPoller, type PollRunSummary } from "../services/poller.js";
 
 export const screenerRoutes = new Hono();
+
+let inflightSync: Promise<{ snapshotsCount: number; summary: PollRunSummary }> | null = null;
+let lastManualSyncMs = 0;
+const MANUAL_SYNC_COOLDOWN_MS = 45_000;
 
 const VALID_WINDOWS = new Set<VolatilityWindow>([
   "15m",
@@ -61,8 +69,31 @@ screenerRoutes.get("/", async (c) => {
 /**
  * POST /api/v1/screener/sync
  * Manually triggers a live CoinGecko snapshot + Layer A volatility scan.
+ * Protected by optional SYNC_SECRET + single-flight lock + 45s cooldown to prevent token overuse.
  */
 screenerRoutes.post("/sync", async (c) => {
+  if (!isAuthorizedSyncRequest(c)) {
+    return c.json(
+      { error: "Unauthorized: valid X-Sync-Secret header required in production." },
+      401,
+    );
+  }
+
+  const now = Date.now();
+  if (!inflightSync && now - lastManualSyncMs < MANUAL_SYNC_COOLDOWN_MS) {
+    const waitSec = Math.ceil(
+      (MANUAL_SYNC_COOLDOWN_MS - (now - lastManualSyncMs)) / 1000,
+    );
+    return c.json(
+      {
+        attribution: "Data powered by CoinGecko API",
+        skipped: true,
+        message: `Sync cooldown active (${waitSec}s remaining) to protect API quota.`,
+      },
+      200,
+    );
+  }
+
   const ctx = getAppContext();
   const poller = getVolatilityPoller(ctx);
   const windowParam = (c.req.query("window") ?? "1h") as VolatilityWindow;
@@ -72,8 +103,18 @@ screenerRoutes.post("/sync", async (c) => {
   const limitParam = c.req.query("limit");
   const limit = limitParam ? Number(limitParam) : undefined;
 
-  const snapshotsCount = await poller.pollMarketSnapshots().catch(() => 0);
-  const summary = await poller.pollVolatilityWindow(window, { limit });
+  if (!inflightSync) {
+    lastManualSyncMs = now;
+    inflightSync = (async () => {
+      const snapshotsCount = await poller.pollMarketSnapshots().catch(() => 0);
+      const summary = await poller.pollVolatilityWindow(window, { limit });
+      return { snapshotsCount, summary };
+    })().finally(() => {
+      inflightSync = null;
+    });
+  }
+
+  const { snapshotsCount, summary } = await inflightSync;
 
   return c.json({
     attribution: "Data powered by CoinGecko API",
@@ -143,7 +184,9 @@ screenerRoutes.get("/:assetId/volatility", async (c) => {
   }
 
   const stats = computeRollingVolatilityStats(candles, window);
-  const anomalies = await ctx.repo.listAttributedAnomaliesByAsset(assetId, 100);
+  const anomalies = deduplicateAttributedAnomalies(
+    await ctx.repo.listAttributedAnomaliesByAsset(assetId, 120),
+  );
 
   return c.json({
     asset,

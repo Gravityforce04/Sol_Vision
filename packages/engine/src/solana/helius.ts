@@ -26,16 +26,22 @@ export class HeliusSolanaClient {
   }
 
   private async rpcCall<T>(method: string, params: unknown[] = []): Promise<T> {
-    const res = await fetch(this.rpcUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: 1,
-        method,
-        params,
-      }),
-    });
+    let res: Response;
+    try {
+      res = await fetch(this.rpcUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(6000),
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method,
+          params,
+        }),
+      });
+    } catch {
+      throw new Error(`Solana RPC network error on ${method}`);
+    }
 
     if (!res.ok) {
       throw new Error(`Solana RPC error ${res.status} on ${method}`);

@@ -85,6 +85,7 @@ export interface NewsWithTokenImpact {
   summary: string;
   sourceName: string;
   sourceUrl?: string;
+  imageUrl?: string;
   sourceType: string;
   catalystCategory: CatalystTag;
   occurredAt: string;

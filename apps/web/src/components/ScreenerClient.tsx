@@ -1,17 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import type {
   CrossAssetDecouplingEvent,
+  NewsWithTokenImpact,
   SolanaPortfolioScanResult,
 } from "@cvae/shared";
 import { CatalystBadge } from "./CatalystBadge";
+import { NarrativeCarousel } from "./NarrativeCarousel";
+import { useSolanaWallet } from "./WalletContext";
 import {
   fetchApi,
   formatPct,
   formatUsd,
   type DecouplingRadarResponse,
+  type NewsImpactResponse,
   type ScreenerAssetRow,
   type ScreenerResponse,
 } from "../lib/api-client";
@@ -21,17 +26,13 @@ type TabKey = "all" | "solana_token" | "major_crypto" | "tokenized_rwa" | "walle
 type SortColumn = "mcap" | "change1h" | "change24h" | "change7d" | "zscore";
 type SortDir = "desc" | "asc";
 
-interface PhantomProvider {
-  isPhantom?: boolean;
-  connect: () => Promise<{ publicKey: { toString: () => string } }>;
-}
-
-declare global {
-  interface Window {
-    solana?: PhantomProvider;
-    solflare?: PhantomProvider;
-  }
-}
+const VALID_TABS = new Set<TabKey>([
+  "all",
+  "solana_token",
+  "major_crypto",
+  "tokenized_rwa",
+  "wallet",
+]);
 
 function ZScorePill({ z }: { z?: number }) {
   if (z === undefined) {
@@ -56,10 +57,30 @@ function ZScorePill({ z }: { z?: number }) {
 }
 
 export function ScreenerClient() {
+  const searchParams = useSearchParams();
+  const {
+    walletAddress,
+    connectBrowserWallet,
+    setManualAddress,
+    disconnectWallet,
+  } = useSolanaWallet();
+  const lastScannedAddrRef = useRef<string | null>(null);
+  const prevWalletAddrRef = useRef<string | null>(null);
+
   const [tab, setTab] = useState<TabKey>("all");
-  const [sortCol, setSortCol] = useState<SortColumn>("zscore");
+  const [sortCol, setSortCol] = useState<SortColumn>("mcap");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [search, setSearch] = useState("");
+
+  // Sync ?tab= query param from TopHeader dropdown / direct Screener click
+  useEffect(() => {
+    const paramTab = searchParams.get("tab") as TabKey | null;
+    if (paramTab && VALID_TABS.has(paramTab)) {
+      setTab(paramTab);
+    } else if (!paramTab) {
+      setTab("all");
+    }
+  }, [searchParams]);
 
   const handleHeaderSort = (col: SortColumn) => {
     if (sortCol === col) {
@@ -71,8 +92,10 @@ export function ScreenerClient() {
   };
   const [assets, setAssets] = useState<ScreenerAssetRow[]>([]);
   const [decouplings, setDecouplings] = useState<CrossAssetDecouplingEvent[]>([]);
+  const [recentNews, setRecentNews] = useState<NewsWithTokenImpact[]>([]);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [newsLoading, setNewsLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -82,28 +105,39 @@ export function ScreenerClient() {
   const [walletResult, setWalletResult] = useState<SolanaPortfolioScanResult | null>(null);
   const [walletError, setWalletError] = useState<string | null>(null);
 
+  // Decoupled fast loading: Screener renders immediately from SQLite (~20ms)
+  // while News Carousel & Decoupling load independently without blocking the table.
   const loadData = useCallback(async () => {
     setLoading(true);
+    setNewsLoading(true);
     setError(null);
-    try {
-      const [screenerRes, decRes] = await Promise.all([
-        fetchApi<ScreenerResponse>("/api/v1/screener"),
-        fetchApi<DecouplingRadarResponse>("/api/v1/attributions/decoupling/radar").catch(
-          () => ({ attribution: "", count: 0, decouplingEvents: [] }),
-        ),
-      ]);
-      setAssets(screenerRes.assets);
-      setLastSyncedAt(screenerRes.lastSyncedAt);
-      setDecouplings(decRes.decouplingEvents);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Cannot reach API on localhost:4000. Start `npm run dev:api`.",
-      );
-    } finally {
-      setLoading(false);
-    }
+
+    const screenerTask = fetchApi<ScreenerResponse>("/api/v1/screener")
+      .then((screenerRes) => {
+        setAssets(screenerRes.assets);
+        setLastSyncedAt(screenerRes.lastSyncedAt);
+      })
+      .catch((err) => {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Cannot reach API on localhost:4000. Start `npm run dev:api`.",
+        );
+      })
+      .finally(() => setLoading(false));
+
+    const decTask = fetchApi<DecouplingRadarResponse>(
+      "/api/v1/attributions/decoupling/radar",
+    )
+      .then((decRes) => setDecouplings(decRes.decouplingEvents))
+      .catch(() => {});
+
+    const newsTask = fetchApi<NewsImpactResponse>("/api/v1/news/impact")
+      .then((newsRes) => setRecentNews(newsRes.items))
+      .catch(() => {})
+      .finally(() => setNewsLoading(false));
+
+    await Promise.all([screenerTask, decTask, newsTask]);
   }, []);
 
   useEffect(() => {
@@ -123,7 +157,7 @@ export function ScreenerClient() {
     }
   };
 
-  const scanWallet = async (address: string) => {
+  const scanWallet = useCallback(async (address: string) => {
     const trimmed = address.trim();
     if (!trimmed) return;
     setWalletScanning(true);
@@ -141,25 +175,34 @@ export function ScreenerClient() {
     } finally {
       setWalletScanning(false);
     }
-  };
+  }, []);
+
+  // Sync connect & disconnect in parallel with the top-right Connect Wallet header button
+  useEffect(() => {
+    const prev = prevWalletAddrRef.current;
+    prevWalletAddrRef.current = walletAddress;
+
+    if (walletAddress) {
+      setWalletInput(walletAddress);
+      if (tab === "wallet" && lastScannedAddrRef.current !== walletAddress) {
+        lastScannedAddrRef.current = walletAddress;
+        void scanWallet(walletAddress);
+      }
+    } else if (prev !== null) {
+      // Wallet was disconnected from header or My Assets -> clear all scanned portfolio state immediately
+      lastScannedAddrRef.current = null;
+      setWalletInput("");
+      setWalletResult(null);
+      setWalletError(null);
+    }
+  }, [walletAddress, tab, scanWallet]);
 
   const handleConnectBrowserWallet = async () => {
-    const provider = window.solana ?? window.solflare;
-    if (!provider) {
-      setWalletError(
-        "No Phantom or Solflare browser extension detected — paste any Solana public address below to scan.",
-      );
-      return;
-    }
-    try {
-      const resp = await provider.connect();
-      const pubkey = resp.publicKey.toString();
+    const pubkey = await connectBrowserWallet();
+    if (pubkey) {
       setWalletInput(pubkey);
+      lastScannedAddrRef.current = pubkey;
       await scanWallet(pubkey);
-    } catch (err) {
-      setWalletError(
-        err instanceof Error ? err.message : "Wallet connection rejected",
-      );
     }
   };
 
@@ -319,86 +362,8 @@ export function ScreenerClient() {
         </div>
       )}
 
-      {/* Cross-Asset Decoupling Radar */}
-      {decouplings.length > 0 && (
-        <section className="panel" style={{ display: "grid", gap: "12px" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <h2 style={{ fontSize: "1.05rem", fontWeight: 700 }}>
-              Cross-Asset Decoupling Radar (Narrative Rotations)
-            </h2>
-            <span style={{ fontSize: "0.78rem", color: "var(--muted)" }}>
-              Simultaneous winners &amp; losers within 4h windows
-            </span>
-          </div>
-
-          <div style={{ display: "grid", gap: "10px" }}>
-            {decouplings.slice(0, 2).map((ev) => (
-              <div
-                key={ev.id}
-                style={{
-                  background: "#090f1d",
-                  border: "1px solid var(--border)",
-                  borderRadius: "10px",
-                  padding: "14px",
-                  display: "grid",
-                  gap: "10px",
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    flexWrap: "wrap",
-                    gap: "8px",
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                    <CatalystBadge tag={ev.catalystTag} />
-                    <strong style={{ fontSize: "0.95rem" }}>{ev.narrativeTitle}</strong>
-                  </div>
-                  <span style={{ fontSize: "0.78rem", color: "var(--muted)" }}>
-                    {new Date(ev.detectedAt).toLocaleString()}
-                  </span>
-                </div>
-
-                <p style={{ fontSize: "0.86rem", color: "#cbd5e1" }}>{ev.summary}</p>
-
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-                  {ev.winners.map((w) => (
-                    <Link
-                      key={w.assetId}
-                      href={`/assets/${w.assetId}`}
-                      className="pill tabular"
-                      style={{
-                        background: "rgba(34,197,94,0.14)",
-                        border: "1px solid rgba(34,197,94,0.4)",
-                        color: "#86efac",
-                      }}
-                    >
-                      ▲ {w.symbol} {formatPct(w.returnPct)} ({w.zScore}σ)
-                    </Link>
-                  ))}
-                  {ev.losers.map((l) => (
-                    <Link
-                      key={l.assetId}
-                      href={`/assets/${l.assetId}`}
-                      className="pill tabular"
-                      style={{
-                        background: "rgba(239,68,68,0.14)",
-                        border: "1px solid rgba(239,68,68,0.4)",
-                        color: "#fca5a5",
-                      }}
-                    >
-                      ▼ {l.symbol} {formatPct(l.returnPct)} ({l.zScore}σ)
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      {/* Sphere-Style Arched Recent News & Narrative Highlights Carousel */}
+      <NarrativeCarousel newsItems={recentNews} loading={newsLoading} />
 
       {/* Category Tabs + Search */}
       <section
@@ -476,10 +441,29 @@ export function ScreenerClient() {
               type="button"
               className="btn"
               disabled={walletScanning || !walletInput.trim()}
-              onClick={() => void scanWallet(walletInput)}
+              onClick={() => {
+                setManualAddress(walletInput);
+                lastScannedAddrRef.current = walletInput.trim();
+                void scanWallet(walletInput);
+              }}
             >
               {walletScanning ? "Scanning SPL Tokens..." : "Scan Wallet"}
             </button>
+            {(walletAddress || walletResult) && (
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  disconnectWallet();
+                  lastScannedAddrRef.current = null;
+                  setWalletInput("");
+                  setWalletResult(null);
+                  setWalletError(null);
+                }}
+              >
+                Disconnect
+              </button>
+            )}
           </div>
 
           {walletError && (
@@ -554,7 +538,7 @@ export function ScreenerClient() {
         </section>
       ) : (
         <section className="panel" style={{ padding: "0", overflow: "hidden" }}>
-          <div style={{ overflowX: "auto" }}>
+          <div className="table-scroll">
             <table className="data-table">
               <thead>
                 <tr>

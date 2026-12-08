@@ -28,6 +28,7 @@ export interface RawCatalystEvent {
   sourceType: CatalystSourceType;
   sourceName: string;
   sourceUrl?: string;
+  imageUrl?: string;
   title: string;
   summary: string;
   /** ISO-8601 timestamp when the catalyst occurred or was published */

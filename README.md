@@ -1,4 +1,4 @@
-# Crypto & On-Chain RWA Volatility Attribution Engine
+# VoliTrack — Crypto & On-Chain RWA Volatility Attribution Engine
 
 > **Don't just see *that* a token moved—immediately know *why* it moved.**
 
@@ -10,117 +10,106 @@ Built for **Long Tail: A CoinGecko API Hackathon on Solana** (Superteam Earn) un
 
 ## Project Brief
 
-Traders, analysts, and AI agents are flooded with price-alert screeners that report *"SOL is down 6%"* or *"ZEC is up 18%"* without explaining the root cause. The **Crypto & On-Chain RWA Volatility Attribution Engine** monitors a curated universe of **Solana ecosystem tokens**, **major crypto assets**, and **Solana tokenized stocks/ETFs/commodities (RWAs)**, detects statistically abnormal price and volume regimes, and automatically pairs every anomaly with its grounded, categorized catalyst.
+**VoliTrack** is a multi-surface volatility intelligence platform, Chrome browser extension, and AI agent MCP server that monitors a curated universe of **20 Solana ecosystem tokens**, **5 major crypto assets**, and **5 Solana tokenized stocks/ETFs/commodities (RWAs)**. Instead of showing raw percentage movers, VoliTrack detects statistically abnormal price/volume regimes and automatically pairs every spike with its **grounded, categorized root cause**.
 
 ### Core Capabilities
-1. **Quantitative Volatility Detector (Layer A):** Computes rolling realized volatility ($\sigma$), return Z-scores ($|Z_t| > 2.5$), volume spikes ($>3\times$ 7d MA), and **beta-adjusted cross-asset divergence** (isolating idiosyncratic moves from broad BTC/SOL/SPY beta) across `15m`, `1h`, `4h`, and `24h` windows.
-2. **5-Category Catalyst Ingestion (Layer B):** Automates catalyst ingestion across **News & Macro Shocks**, **Unstake & Liquidity Exits**, **Institutional & Whale Flows**, **Chain & Protocol Upgrades**, and **Structural Chain Milestones**.
-3. **Grounded Attribution Engine (Layer C):** Queries candidate events within `[T - 2h, T + 30m]` and produces a strict JSON attribution (`primaryCatalystTag`, `confidenceScore`, 1-sentence grounded explanation, and source links)—explicitly tagging `MARKET_BETA` or `UNATTRIBUTED` instead of hallucinating.
-4. **Standout Analytics & Media Surfaces:**
-   - **Volatility DNA:** 90-day historical catalyst fingerprinting per asset.
-   - **Cross-Asset Decoupling Radar:** Highlights simultaneous winners and losers of the same shock across Crypto, Privacy Coins, and Tokenized RWAs.
-   - **72-Hour Forward Catalyst Risk Radar:** Live Solana epoch unstake countdown + scheduled upgrades, unlocks, and macro events.
-   - **Multi-Surface Delivery:** Next.js Web Dashboard (with TradingView Lightweight Charts & Shareable PNG Story Cards), Chrome Extension (DexScreener / Birdeye / Jupiter / CoinGecko / X overlays), MCP Server for AI Agents, and Telegram/Discord webhooks.
+1. **Multi-Regime Quantitative Volatility Detector (Layer A):** Computes rolling realized volatility ($\sigma$), return Z-scores ($|Z_t| > 2.5$), volume spikes ($>3\times$ 7d MA), asset-class-aware 24h shocks ($\ge 3.5\%$ for tokenized equities/RWAs like `NVDAx`/`TSLAx`, $\ge 5\%$ for crypto), 3-day regime drawdowns, and **beta-adjusted cross-asset divergence** (isolating idiosyncratic moves from broad BTC/SOL/SPY beta).
+2. **5-Category Catalyst Ingestion (Layer B):** Automates catalyst ingestion across **News & Macro Shocks** (multi-page CoinGecko News + The Block/Decrypt/CoinDesk RSS with thematic shock matching for Quantum/ECC/RSA, AI/NVDA, Macro FOMC), **Unstake & Liquidity Exits** (Helius Solana Epoch boundaries + DeFiLlama TVL 7d drain & unlocks), **Whale & Institutional Flows** (CoinGecko Onchain Solana DEX Pools + Public Treasuries), **Chain & Protocol Upgrades** (live GitHub Releases for Solana Agave & Firedancer + Alpenglow calendar), and **Upcoming News & Upgrades**.
+3. **Grounded Attribution Engine (Layer C):** Queries candidate events across adaptive time windows (`[T - 2h, T + 30m]` intraday up to `[T - 72h, T + 12h]` multi-day) and uses **Gemini (`gemini-3.5-flash-lite`)** with strict Zod JSON schema validation (plus anti-hallucination `MARKET_BETA` / `UNATTRIBUTED` guards) to produce a primary catalyst tag, confidence score (0–100%), grounded 1-sentence explanation, and source links.
+4. **Standout Analytics & Multi-Surface Delivery:**
+   - **Web Dashboard (`@cvae/web`):** Sphere-inspired mega-dropdown header with interactive `<TechText />` **VoliTrack** branding, full-page white-line WebGL2 `<GhostFibers />` background, arched fanned **Recent News & Narrative Rotations Carousel**, built-in sortable **Live Screener** (`Market Cap`, `1h`, `24h`, `7d`, `Vol Z-Score`), **TradingView Lightweight Charts** (`1h` to `Max`) with pinned catalyst markers, **90-Day Volatility DNA**, **72h Risk Radar**, **Solana Wallet Portfolio Scanner**, and **1200×630 PNG Shareable Story Cards**.
+   - **Chrome MV3 Extension (`@cvae/extension`):** Shadow DOM `"Why is $TOKEN moving?"` floating pill on CoinGecko, DexScreener, Birdeye, Jupiter, and X + live Chrome Side Panel.
+   - **MCP Server (`@cvae/mcp-server`):** `@modelcontextprotocol/sdk` stdio server exposing 4 live tools for Claude Desktop, Cursor, and autonomous Solana agents.
+   - **Discord & Telegram Alerts (`@cvae/api`):** Formatted Embed/Markdown webhook alerts for high-confidence ($\ge 80\%$) volatility attributions.
 
-For full architectural specs, formulas, API contracts, and schemas, see [`details.md`](./details.md).  
-For the 9-day remaining task checklist, see [`to_do.md`](./to_do.md).
+---
+
+## Screenshots & UI Previews
+
+### 1. Live Screener, Header Mega-Menu & Recent News Arc Carousel (`/`)
+![VoliTrack Screener and Recent News Narrative Carousel](./docs/screenshots/screener-and-carousel.svg)
+
+### 2. Asset Deep Dive (`1h`–`Max` TradingView Chart + Catalyst Pins + 90-Day Volatility DNA) (`/assets/solana`)
+![VoliTrack Asset Deep Dive and Volatility DNA](./docs/screenshots/asset-deep-dive-dna.svg)
+
+### 3. 5-Category News & Catalyst Intelligence Hub + 72h Solana Epoch Risk Radar (`/news` & `/radar`)
+![VoliTrack News Hub and 72h Solana Risk Radar](./docs/screenshots/news-hub-and-radar.svg)
 
 ---
 
 ## How CoinGecko API is Used
 
-The CoinGecko Analyst API is the primary market-data backbone across all three layers (wrapped in `@cvae/coingecko` with TTL caching to stay well under the 500 RPM limit):
+The CoinGecko Pro/Analyst API is the primary market-data backbone across all three layers (wrapped in `@cvae/coingecko` with persistent SQLite / optional Upstash Redis TTL caching to stay safely below 500 RPM):
 
-- **Market Snapshots & Screener (`/coins/markets`):** Live pricing, 1h/24h returns, market cap, and 24h volume across Solana tokens, major L1s, and tokenized stocks/commodities (`TSLAx`, `NVDAx`, `SPYx`, `PAXG`, `XAUT`).
-- **Quantitative Volatility Detection (`/coins/{id}/ohlc` & `/coins/{id}/market_chart`):** Multi-window OHLCV candle series powering rolling $\sigma$, return Z-scores, 7-day volume MA ratios, beta-adjusted divergence, and TradingView Lightweight Charts candle plots.
-- **Solana On-Chain Discovery (`/onchain/pools/megafilter?networks=solana` & `/onchain/networks/solana/pools`):** Tracks Solana DEX pool volume, liquidity exits, and top trending pools.
-- **Catalyst Ingestion (`/news`, `/companies/public_treasury/{coin_id}`):** Feeds breaking market news into `NEWS_SHOCK` and institutional treasury activity into `WHALE_EXIT`.
+- **Screener Snapshots & Multi-Horizon Returns (`/coins/markets`):** Fetches live USD prices, Market Cap, 24h volume, and `1h`, `24h`, and `7d` returns across all 30 curated assets (20 Solana tokens, 5 Major Crypto, and 5 Tokenized RWAs on SOL including `tesla-xstock`, `nvidia-xstock`, `sp500-xstock`, `pax-gold`, `tether-gold`).
+- **Multi-Timeframe Charts & Volatility Detection (`/coins/{id}/ohlc` & `/coins/{id}/market_chart`):** Supplies 5-minute intraday series (`1h`/`4h`/`24h`), 4-hour volume-merged candlesticks (`7d`/`1m`), and true daily historical series (`3m`/`1y`/`Max`) powering Z-score anomaly detection, 90-day Volatility DNA backfills, and TradingView Lightweight Charts.
+- **Global Market Regime (`/global`):** Powers the Global Crypto Market Cap, 24h change, spot volume on `/news`.
+- **Solana On-Chain Whale Flows (`/onchain/pools/megafilter?networks=solana`):** Detects abnormal Solana DEX pool volume-to-TVL turnover spikes for `WHALE_EXIT` attribution.
+- **Institutional Context & Market News (`/companies/public_treasury/{coin_id}` & `/news`):** Tracks corporate treasury positioning and breaking market news.
 
 ---
 
 ## How Solana is Used
 
-Solana is integrated natively across data ingestion, analytics, and user workflows:
+Solana is integrated natively across asset coverage, on-chain data ingestion, and user workflows:
 
-- **Solana-First Asset & RWA Universe:** 20 curated Solana DeFi/LST/DePIN/Meme tokens (`SOL`, `JUP`, `JTO`, `RAY`, `PYTH`, `DRIFT`, `KMNO`, `JITOSOL`, `MSOL`, etc.) plus Solana-native Tokenized RWAs (`TSLAx`, `NVDAx`, `SPYx`, `PAXG`).
-- **Solana Epoch Unstake Tracker (Helius RPC):** Queries live Solana `getEpochInfo` and stake deactivation schedules to flag upcoming epoch boundary liquidity risks on the 72-Hour Risk Radar.
-- **Solana Protocol Upgrade Catalysts:** Tracks Solana-specific validator and consensus upgrades (`Alpenglow`, `Firedancer`, `Agave`) in Layer B.
-- **Solana Wallet Portfolio Catalyst Scanner:** Connects a Solana wallet (`getTokenAccountsByOwner` via Helius RPC + `@solana/wallet-adapter-react`) to scan a user's actual SPL token balances for active volatility catalysts and upcoming 72-hour risks.
-
----
-
-## Repository Structure
-
-```text
-CoinGecko_Hackathon/
-├── apps/
-│   ├── api/                 # @cvae/api — Hono REST API & webhook alert dispatcher
-│   ├── web/                 # @cvae/web — Next.js App Router dashboard, charts & embed cards
-│   ├── extension/           # @cvae/extension — Chrome MV3 Side Panel & X/DexScreener overlay
-│   └── mcp-server/          # @cvae/mcp-server — MCP server exposing tools to AI agents
-├── packages/
-│   ├── shared/              # @cvae/shared — Types, Zod schemas, catalyst taxonomy & thresholds
-│   ├── coingecko/           # @cvae/coingecko — CoinGecko Analyst API client + TTL cache
-│   ├── db/                  # @cvae/db — SQLite/Postgres schema & repository layer
-│   └── engine/              # @cvae/engine — Layers A, B, C + Volatility DNA + Helius Solana client
-├── data/
-│   └── curated/             # Watchlist (30 assets), protocol upgrades & structural milestones
-├── .env.example             # Environment variable template (never commit .env)
-├── details.md               # Full technical & product specification
-├── to_do.md                 # Remaining 9-day implementation tasks
-└── crypto_volatility_attribution_engine_blueprint.md
-```
+- **Solana-First Token & Tokenized RWA Universe:** Tracks 20 core Solana DeFi, LST, DePIN, and consumer tokens (`SOL`, `JUP`, `JTO`, `RAY`, `PYTH`, `HNT`, `RENDER`, `BONK`, `WIF`, `DRIFT`, `KMNO`, `ORCA`, `JITOSOL`, `MSOL`, etc.) alongside Solana-native Tokenized Equities & Gold (`NVDAx`, `TSLAx`, `SPYx`, `PAXG`).
+- **Solana Epoch Unstake Tracker (Helius RPC `getEpochInfo`):** Computes live Solana epoch progress and hours remaining until deactivating stake unlocks at the epoch boundary, displayed prominently on the 72-Hour Risk Radar (`/radar`) and News Hub (`/news`).
+- **Solana Protocol Upgrade Monitoring:** Tracks live GitHub Releases for **`anza-xyz/agave`** and **`firedancer-io/firedancer`** plus scheduled **Alpenglow** consensus milestones in Layer B (`CHAIN_UPGRADE`).
+- **Solana Wallet Portfolio Catalyst Scanner (Helius RPC `getTokenAccountsByOwner`):** Users connect Phantom/Solflare or paste any Solana public key in the **My Solana Wallet** tab on `/` to scan their actual SPL token holdings for active volatility catalysts and upcoming 72-hour risks.
 
 ---
 
-## Quickstart & Local Setup
+## Setup Steps & `.env.example`
 
 ### Prerequisites
-- **Node.js** `>= 20.0.0` (verified on `v22.15.0`)
+- **Node.js** `>= 20.0.0` (verified on `v22.15.0` with built-in `node:sqlite`)
 - **npm** `>= 10.0.0` (uses native npm workspaces)
-- **CoinGecko Analyst API Key** (or Demo key for initial testing)
-- **Helius API Key** (free tier works for Solana RPC epoch info & wallet scanning)
-- **Gemini API Key** (`gemini-3.5-flash-lite`) or **OpenAI API Key** (`gpt-4o-mini`) for Layer C LLM attribution
+- API keys: **CoinGecko Pro/Analyst API Key**, **Helius API Key** (free tier works), and **Gemini API Key** (`gemini-3.5-flash-lite`) or OpenAI key.
 
 ### 1. Install Dependencies
 ```bash
 npm install
 ```
 
-### 2. Configure Environment Variables
-Copy `.env.example` to `.env` and populate your keys:
+### 2. Configure Environment Variables (Never Commit Real Keys)
+Copy [`.env.example`](./.env.example) to `.env.local` (git-ignored) and fill in your keys:
 ```bash
-cp .env.example .env
+cp .env.example .env.local
 ```
 
-Required variables in `.env`:
-- `COINGECKO_API_KEY` — CoinGecko Analyst/Pro API key (`COINGECKO_API_TIER=pro`)
-- `HELIUS_API_KEY` & `SOLANA_RPC_URL` — Solana mainnet RPC endpoint for epoch unstake tracking & wallet scans
-- `GEMINI_API_KEY` (or `OPENAI_API_KEY`) — LLM key for structured Layer C catalyst attribution
+Key variables documented in [`.env.example`](./.env.example):
+- `COINGECKO_API_KEY` & `COINGECKO_API_TIER=pro`
+- `HELIUS_API_KEY` & `SOLANA_RPC_URL`
+- `GEMINI_API_KEY` & `GEMINI_MODEL=gemini-3.5-flash-lite`
+- `DATABASE_URL=file:./data/cvae.sqlite`
+- Optional: `CRYPTOPANIC_API_KEY`, `GITHUB_TOKEN`, `UPSTASH_REDIS_REST_URL`, `DISCORD_WEBHOOK_URL`, `TELEGRAM_BOT_TOKEN`
 
-### 3. Verify API Key Connections
-Test your CoinGecko, Helius/Solana RPC, and Gemini keys (secrets are never printed):
+### 3. Verify API Keys & Populate 90-Day History
 ```bash
-npm run verify:keys
+npm run verify:keys        # Tests CoinGecko, Helius Solana RPC, and Gemini (secrets redacted)
+npm run verify:watchlist   # Confirms all 30/30 curated CoinGecko IDs resolve live
+npm run backfill:dna       # Populates 90 days of daily anomalies into root data/cvae.sqlite
 ```
 
-### 4. Run Development Services
-Start the REST API server (default `http://localhost:4000`):
+### 4. Start VoliTrack Locally
+Terminal 1 — REST API server (`http://localhost:4000`):
 ```bash
 npm run dev:api
 ```
 
-Start the Next.js Web Dashboard (default `http://localhost:3000`):
+Terminal 2 — Next.js Web Dashboard (`http://localhost:3000`):
 ```bash
 npm run dev:web
 ```
 
-Run the MCP server scaffold:
+Optional — Build Chrome MV3 Extension (`apps/extension/dist`) or run MCP Server:
 ```bash
+npm run build --workspace=@cvae/extension
 npm run dev:mcp
 ```
 
-Run workspace-wide TypeScript checks and unit tests:
+Run typechecks & automated unit tests:
 ```bash
 npm run typecheck
 npm run test
@@ -130,29 +119,24 @@ npm run test
 
 ## Component Verification Debrief (Web & User Side)
 
-Use this checklist to verify each component end-to-end from a browser or terminal once `npm run dev:api` and `npm run dev:web` are running:
-
-| Component | Where to Open / Run | What You Should See (Expected Output) |
+| Component | Where to Open / Run | Expected Output |
 | :--- | :--- | :--- |
-| **1. API Keys & Upstream Connectivity** | `npm run verify:keys` | `[PASS]` for **CoinGecko API (pro)** (`To the Moon!`), **Helius / Solana RPC** (live Solana Epoch # and slot progress %), and **Gemini API** (`gemini-3.5-flash-lite` JSON reply). |
-| **2. Backend API Health (`@cvae/api`)** | Browser: `http://localhost:4000/health` | JSON with `"status": "ok"`, `"attribution": "Data powered by CoinGecko API"`, and current ISO timestamp. |
-| **3. Live Screener & Watchlist Data** | Browser: `http://localhost:4000/api/v1/screener`<br>*(Filter: `?category=solana_token`, `major_crypto`, or `tokenized_rwa`)* | JSON listing the 30 curated assets enriched with live `market` snapshots (`priceUsd`, `change24hPct`, `volume24hUsd`) and `latestAttribution` (once synced). |
-| **4. Manual Layer A Volatility Scan** | Terminal:<br>`Invoke-RestMethod -Method Post "http://localhost:4000/api/v1/screener/sync?window=1h&limit=5"` | Triggers an immediate CoinGecko OHLCV + volume fetch, persists candles to `data/cvae.sqlite`, runs Z-score & beta-divergence detection, and returns `scannedAssets` + `anomaliesDetected`. |
-| **5. Asset Volatility & OHLCV Candles** | Browser: `http://localhost:4000/api/v1/screener/solana/volatility?window=1h` | JSON with `asset`, rolling `stats` (`zScore`, `realizedVolatilityPct`, `volumeRatioVs7dMa`), OHLCV `candles[]`, and detected `anomalies[]`. |
-| **6. Attributions & 90d Volatility DNA** | Browser:<br>• `http://localhost:4000/api/v1/attributions`<br>• `http://localhost:4000/api/v1/attributions/solana/dna` | List of detected anomalies paired with their grounded catalyst tag/explanation, plus the 90-day Volatility DNA breakdown for `SOL`. |
-| **7. 72h Risk Radar & Live Solana Epoch** | Browser: `http://localhost:4000/api/v1/radar/upcoming` | Sorted list of upcoming catalysts including the **live Solana Epoch boundary countdown** (fetched from Helius RPC), Alpenglow/Firedancer upgrades, and FOMC/tokenomics milestones. |
-| **8. Web Dashboard (`@cvae/web`)** | Browser:<br>• `http://localhost:3000/` (Screener)<br>• `http://localhost:3000/radar` (72h Risk Radar)<br>• `http://localhost:3000/assets/solana` (Asset Deep Dive)<br>• `http://localhost:3000/embed/demo-event` (Shareable Card) | Dark analytics UI with navigation header, catalyst taxonomy badges, and visible **"Data powered by CoinGecko API"** badge on every view. *(Currently at Day 1–2 scaffold; interactive tables, Lightweight Charts, and wallet connect are scheduled for Days 5–6.)* |
-| **9. MCP Server (`@cvae/mcp-server`)** | Terminal: `npm run dev:mcp` *(or configure in Claude Desktop / Cursor)* | Runs live `@modelcontextprotocol/sdk` stdio transport exposing `get_volatility_catalysts`, `get_upcoming_unstake_risks`, `get_volatility_dna`, and `scan_solana_wallet_catalysts` proxied directly to `http://localhost:4000`. |
-| **10. Chrome Extension (`@cvae/extension`)** | 1. Run `npm run build --workspace=@cvae/extension`<br>2. Open `chrome://extensions` → Enable **Developer mode** → **Load unpacked** → select `apps/extension/dist` | Visit CoinGecko, DexScreener, Birdeye, Jupiter, or X (`$SOL`, `$BTC`, `$ZEC`, `$NVDAx`) to see the floating **"Why is $TOKEN moving?"** Shadow DOM pill, or click the extension icon to open the live **Side Panel** with 90d Volatility DNA. |
-| **11. Discord / Telegram Alert Webhooks** | Terminal:<br>`Invoke-RestMethod -Method Post "http://localhost:4000/api/v1/webhooks/dispatch" -ContentType "application/json" -Body '{"dryRun":true}'` | Returns formatted Discord Embed + Telegram Markdown alert payload for the latest high-confidence ($\ge 80\%$) attribution event. Set `DISCORD_WEBHOOK_URL` or `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` in `.env.local` for live delivery. |
-| **12. Layer A/B/C Math & SQLite Persistence** | Terminal: `npm run test` | `11/11` automated tests pass (`@cvae/db` SQLite repository + TTL cache; `@cvae/engine` Z-score, beta guard, volume spike, Quantum/ECC/RSA thematic matching, Decoupling Radar & DNA). |
+| **1. Upstream API Keys** | `npm run verify:keys` | `[PASS]` for CoinGecko Pro, Helius Solana RPC (live Epoch #), and Gemini `gemini-3.5-flash-lite`. |
+| **2. Backend Health (`@cvae/api`)** | `http://localhost:4000/health` | `{"status":"ok","service":"volitrack-api","attribution":"Data powered by CoinGecko API"}`. |
+| **3. Live Screener & Arc Carousel** | `http://localhost:3000/` | White `<GhostFibers />` background, `<TechText />` **VoliTrack** title, Sphere mega-dropdown, arched fanned Recent News Carousel, and sortable Screener (`Market Cap`, `1h`, `24h`, `7d`, `Vol Z-Score`) + **My Solana Wallet** tab. |
+| **4. Asset Deep Dive & 90d DNA** | `http://localhost:3000/assets/solana` (or `/assets/nvdax`, `/assets/zcash`) | `1h`–`Max` TradingView Lightweight Chart with catalyst pins, Catalyst Timeline, and 90-Day Volatility DNA bar. |
+| **5. 5-Category News Intelligence Hub** | `http://localhost:3000/news` | Global Market Cap & DeFi TVL 7d regime + 5 clickable catalyst category cards + affected token cards (Price, MCap, 24h, 7d) below every story. |
+| **6. 72h Forward Risk Radar** | `http://localhost:3000/radar` | Live Solana Epoch countdown bar + upcoming unlocks, Alpenglow/Firedancer upgrades, and FOMC milestones. |
+| **7. Shareable PNG Story Cards** | `http://localhost:3000/embed/demo-event` | 16:9 VoliTrack story card with working **Download PNG** (1200×630) and **Copy `<iframe>`** buttons. |
+| **8. Chrome Extension (`@cvae/extension`)** | `chrome://extensions` → **Load unpacked** → `apps/extension/dist` | Shadow DOM `"Why is $TOKEN moving?"` pill on CoinGecko/DexScreener/Birdeye/Jupiter/X + live Side Panel. |
+| **9. MCP Server (`@cvae/mcp-server`)** | `npm run dev:mcp` or add to Claude Desktop / Cursor | Live `@modelcontextprotocol/sdk` stdio server exposing 4 volatility & Solana wallet tools. |
+| **10. Discord / Telegram Alerts** | `Invoke-RestMethod -Method Post "http://localhost:4000/api/v1/webhooks/dispatch" -ContentType "application/json" -Body '{"dryRun":true}'` | Returns formatted VoliTrack Discord Embed + Telegram Markdown payload for $\ge 80\%$ confidence events. |
 
 ### Connecting the MCP Server to Claude Desktop / Cursor
-Add the following entry to your MCP client config (e.g., `claude_desktop_config.json` or `.cursor/mcp.json`) while `npm run dev:api` is running:
 ```json
 {
   "mcpServers": {
-    "volatility-attribution-engine": {
+    "volitrack": {
       "command": "npx",
       "args": ["tsx", "C:/Users/user/Documents/CoinGecko_Hackathon/apps/mcp-server/src/index.ts"],
       "env": {
@@ -165,6 +149,30 @@ Add the following entry to your MCP client config (e.g., `claude_desktop_config.
 
 ---
 
-## Attribution & License
+## Repository Structure
 
-Market prices, historical OHLCV, Solana on-chain pool metrics, and news metadata are **powered by the CoinGecko API**.
+```text
+CoinGecko_Hackathon/
+├── apps/
+│   ├── api/                 # @cvae/api — Hono REST API, Layer A/B/C poller & alert webhooks
+│   ├── web/                 # @cvae/web — VoliTrack Next.js App Router dashboard
+│   ├── extension/           # @cvae/extension — Chrome MV3 Side Panel & Shadow DOM overlay
+│   └── mcp-server/          # @cvae/mcp-server — Live MCP stdio server for AI agents
+├── packages/
+│   ├── shared/              # @cvae/shared — Types, Zod schemas, catalyst taxonomy & thresholds
+│   ├── coingecko/           # @cvae/coingecko — CoinGecko Pro/Analyst API client + TTL cache
+│   ├── db/                  # @cvae/db — Node 22 SQLite repository & persistent API cache
+│   └── engine/              # @cvae/engine — Layers A, B, C, Themes, Decoupling, DNA & Helius
+├── data/curated/            # 30-asset watchlist, Solana protocol upgrades & macro milestones
+├── docs/screenshots/        # UI preview assets embedded in README.md
+├── scripts/                 # verify-connections.ts, verify-watchlist.ts, backfill-dna.ts
+├── .env.example             # Environment variable template (no real keys)
+├── details.md               # Full technical & product specification
+└── to_do.md                 # Hackathon progress checklist & upgrade recommendations
+```
+
+---
+
+## Attribution
+
+Market prices, market caps, historical OHLCV/daily candles, Solana on-chain DEX pool metrics, public treasuries, and news metadata are **powered by the CoinGecko API**.

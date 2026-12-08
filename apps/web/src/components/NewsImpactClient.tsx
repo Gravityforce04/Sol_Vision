@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import type { GlobalMarketRegime, NewsWithTokenImpact } from "@cvae/shared";
 import { CatalystBadge } from "./CatalystBadge";
 import { CoinGeckoAttribution } from "./CoinGeckoAttribution";
@@ -14,9 +15,25 @@ import {
 } from "../lib/api-client";
 
 export function NewsImpactClient() {
+  const searchParams = useSearchParams();
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [selectedTheme, setSelectedTheme] = useState<string>("all");
   const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    const paramTheme = searchParams.get("theme");
+    const paramCategory = searchParams.get("category");
+    if (paramTheme) {
+      setSelectedTheme(paramTheme);
+      setSelectedCategory("all");
+    } else if (paramCategory) {
+      setSelectedCategory(paramCategory);
+      setSelectedTheme("all");
+    } else {
+      setSelectedTheme("all");
+      setSelectedCategory("all");
+    }
+  }, [searchParams]);
   const [categoryBreakdown, setCategoryBreakdown] = useState<
     NewsCategoryBreakdownItem[]
   >([]);
@@ -28,11 +45,13 @@ export function NewsImpactClient() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadNews = useCallback(async () => {
+  const loadNews = useCallback(async (force = false) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetchApi<NewsImpactResponse>("/api/v1/news/impact");
+      const res = await fetchApi<NewsImpactResponse>(
+        force ? "/api/v1/news/impact?refresh=1" : "/api/v1/news/impact",
+      );
       setItems(res.items);
       setCategoryBreakdown(res.categoryBreakdown ?? []);
       setThemes(res.themes);
@@ -94,7 +113,7 @@ export function NewsImpactClient() {
           </p>
         </div>
 
-        <button type="button" className="btn" onClick={() => void loadNews()} disabled={loading}>
+        <button type="button" className="btn" onClick={() => void loadNews(true)} disabled={loading}>
           {loading ? "Refreshing..." : "Refresh All Feeds"}
         </button>
       </section>

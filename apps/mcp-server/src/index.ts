@@ -11,7 +11,7 @@ const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:4000";
 
 const server = new Server(
   {
-    name: "crypto-volatility-attribution-engine",
+    name: "volitrack-mcp-server",
     version: "0.1.0",
   },
   {

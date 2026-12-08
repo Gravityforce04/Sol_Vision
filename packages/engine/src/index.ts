@@ -17,6 +17,7 @@ export * from "./layer-c-attribution/attributor.js";
 export * from "./layer-c-attribution/llm-adapters.js";
 export * from "./layer-c-attribution/dna.js";
 export * from "./layer-c-attribution/decoupling.js";
+export * from "./layer-c-attribution/dedup.js";
 
 export * from "./solana/helius.js";
 export * from "./solana/portfolio-scanner.js";

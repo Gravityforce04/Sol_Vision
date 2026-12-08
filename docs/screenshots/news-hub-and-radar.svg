@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="620" viewBox="0 0 1200 620">
+  <rect width="1200" height="620" fill="#05070d"/>
+  <path d="M-20,540 C340,420 680,580 1240,220" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1.5"/>
+
+  <text x="44" y="48" fill="#ffffff" font-family="system-ui, sans-serif" font-size="22" font-weight="800">VoliTrack — News &amp; Catalyst Intelligence Hub + 72h Solana Risk Radar</text>
+  <text x="44" y="70" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="13">5-category market breakdown paired with live affected token prices (Market Cap, 24h, 7d) and live Helius Solana Epoch tracking</text>
+
+  <!-- 5 Category Cards -->
+  <g font-family="system-ui, sans-serif">
+    <rect x="44" y="94" width="212" height="78" rx="10" fill="#0d1424" stroke="#ef4444" stroke-width="1.5"/>
+    <text x="58" y="120" fill="#ffffff" font-size="12.5" font-weight="700">News &amp; Macro Shock</text>
+    <text x="58" y="144" fill="#94a3b8" font-size="11">Quantum ECC/RSA, NVDA, FOMC</text>
+
+    <rect x="268" y="94" width="212" height="78" rx="10" fill="#0d1424" stroke="#3b82f6"/>
+    <text x="282" y="120" fill="#ffffff" font-size="12.5" font-weight="700">Chain &amp; Protocol Upgrade</text>
+    <text x="282" y="144" fill="#94a3b8" font-size="11">Agave &amp; Firedancer Releases</text>
+
+    <rect x="492" y="94" width="212" height="78" rx="10" fill="#0d1424" stroke="#f97316"/>
+    <text x="506" y="120" fill="#ffffff" font-size="12.5" font-weight="700">Unstake &amp; Liquidity / TVL</text>
+    <text x="506" y="144" fill="#94a3b8" font-size="11">Solana Epoch + DeFiLlama TVL</text>
+
+    <rect x="716" y="94" width="212" height="78" rx="10" fill="#0d1424" stroke="#a855f7"/>
+    <text x="730" y="120" fill="#ffffff" font-size="12.5" font-weight="700">Whale &amp; Institutional Flow</text>
+    <text x="730" y="144" fill="#94a3b8" font-size="11">Solana DEX Pools + Treasuries</text>
+
+    <rect x="940" y="94" width="216" height="78" rx="10" fill="#0d1424" stroke="#10b981"/>
+    <text x="954" y="120" fill="#ffffff" font-size="12.5" font-weight="700">Upcoming News &amp; Upgrades</text>
+    <text x="954" y="144" fill="#94a3b8" font-size="11">Alpenglow, FOMC, Token Burns</text>
+  </g>
+
+  <!-- Sample News Card with Affected Token Impact Strip -->
+  <rect x="44" y="196" width="1112" height="224" rx="14" fill="#0b101c" fill-opacity="0.88" stroke="#1e293b"/>
+  <rect x="44" y="196" width="5" height="224" rx="2" fill="#ef4444"/>
+  <rect x="68" y="216" width="166" height="22" rx="6" fill="#ef4444" fill-opacity="0.22" stroke="#ef4444"/>
+  <text x="78" y="231" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="11" font-weight="700">Quantum / Cryptography Shock</text>
+  <text x="68" y="264" fill="#ffffff" font-family="system-ui, sans-serif" font-size="17" font-weight="700">Accelerated Elliptic Curve &amp; RSA Quantum Research Triggers Crypto Liquidity Drawdown</text>
+  <text x="68" y="288" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="13">Market Transmission: Pressures public-key L1s (BTC, ETH, SOL) while rotating capital into ZEC &amp; tokenized gold (PAXG).</text>
+
+  <!-- Affected Token Mini Cards -->
+  <g font-family="system-ui, sans-serif">
+    <rect x="68" y="314" width="204" height="84" rx="8" fill="#080e1a" stroke="#1e293b"/>
+    <text x="82" y="338" fill="#ffffff" font-size="14" font-weight="700">BTC <tspan fill="#cbd5e1" font-weight="400" font-size="12">$88,420</tspan></text>
+    <text x="82" y="358" fill="#94a3b8" font-size="11">MCap: $1.75T</text>
+    <text x="82" y="382" fill="#ef4444" font-size="12" font-weight="700">24h: -5.4%   7d: -14.8%</text>
+
+    <rect x="286" y="314" width="204" height="84" rx="8" fill="#080e1a" stroke="#1e293b"/>
+    <text x="300" y="338" fill="#ffffff" font-size="14" font-weight="700">SOL <tspan fill="#cbd5e1" font-weight="400" font-size="12">$196.10</tspan></text>
+    <text x="300" y="358" fill="#94a3b8" font-size="11">MCap: $94.2B</text>
+    <text x="300" y="382" fill="#ef4444" font-size="12" font-weight="700">24h: -6.1%   7d: -15.6%</text>
+
+    <rect x="504" y="314" width="204" height="84" rx="8" fill="#080e1a" stroke="#1e293b"/>
+    <text x="518" y="338" fill="#ffffff" font-size="14" font-weight="700">ZEC <tspan fill="#cbd5e1" font-weight="400" font-size="12">$68.90</tspan></text>
+    <text x="518" y="358" fill="#94a3b8" font-size="11">MCap: $1.12B</text>
+    <text x="518" y="382" fill="#22c55e" font-size="12" font-weight="700">24h: +16.4%   7d: +22.8%</text>
+
+    <rect x="722" y="314" width="204" height="84" rx="8" fill="#080e1a" stroke="#1e293b"/>
+    <text x="736" y="338" fill="#ffffff" font-size="14" font-weight="700">PAXG <tspan fill="#cbd5e1" font-weight="400" font-size="12">$2,784</tspan></text>
+    <text x="736" y="358" fill="#94a3b8" font-size="11">MCap: $610M</text>
+    <text x="736" y="382" fill="#22c55e" font-size="12" font-weight="700">24h: +1.8%   7d: +3.1%</text>
+
+    <rect x="940" y="314" width="196" height="84" rx="8" fill="#080e1a" stroke="#1e293b"/>
+    <text x="954" y="338" fill="#ffffff" font-size="14" font-weight="700">NVDAx <tspan fill="#cbd5e1" font-weight="400" font-size="12">$128.4</tspan></text>
+    <text x="954" y="358" fill="#94a3b8" font-size="11">Solana RWA Equity</text>
+    <text x="954" y="382" fill="#ef4444" font-size="12" font-weight="700">24h: -7.8%   7d: -9.1%</text>
+  </g>
+
+  <!-- Live Solana Epoch Risk Bar -->
+  <rect x="44" y="442" width="1112" height="142" rx="14" fill="#111026" stroke="#4c1d95"/>
+  <text x="68" y="476" fill="#ffffff" font-family="system-ui, sans-serif" font-size="16" font-weight="700">Live Solana Epoch Boundary &amp; Stake Unlock Countdown (Helius RPC)</text>
+  <text x="68" y="502" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="13">Epoch 1106 is 83.3% complete (~8.0h remaining). Deactivating SOL stake accounts unlock at the epoch boundary.</text>
+  <rect x="68" y="526" width="1064" height="14" rx="7" fill="#070b14" stroke="#1e293b"/>
+  <rect x="68" y="526" width="886" height="14" rx="7" fill="#14f195"/>
+  <text x="68" y="564" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="12">Data powered by CoinGecko API, Helius Solana RPC &amp; DeFiLlama</text>
+</svg>

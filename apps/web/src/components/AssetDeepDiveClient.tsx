@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   CATALYST_TAXONOMY,
   type CatalystTag,
@@ -16,6 +17,8 @@ import {
   formatPct,
   formatUsd,
   type AssetVolatilityResponse,
+  type ScreenerAssetRow,
+  type ScreenerResponse,
 } from "../lib/api-client";
 
 const WINDOWS: Array<{ key: VolatilityWindow; label: string }> = [
@@ -30,14 +33,44 @@ const WINDOWS: Array<{ key: VolatilityWindow; label: string }> = [
 ];
 
 export function AssetDeepDiveClient({ assetId }: { assetId: string }) {
+  const router = useRouter();
   const [windowLabel, setWindowLabel] = useState<VolatilityWindow>("3m");
   const [volData, setVolData] = useState<AssetVolatilityResponse | null>(null);
   const [dna, setDna] = useState<VolatilityDnaProfile | null>(null);
+  const [allAssets, setAllAssets] = useState<ScreenerAssetRow[]>([]);
+  const [tokenQuery, setTokenQuery] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
   const [selectedEventId, setSelectedEventId] = useState<string | undefined>(
     undefined,
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchApi<ScreenerResponse>("/api/v1/screener")
+      .then((res) => setAllAssets(res.assets))
+      .catch(() => {});
+  }, []);
+
+  const searchMatches = useMemo(() => {
+    const q = tokenQuery.trim().toLowerCase();
+    if (!q) return allAssets.slice(0, 8);
+    return allAssets
+      .filter(
+        (a) =>
+          a.symbol.toLowerCase().includes(q) ||
+          a.name.toLowerCase().includes(q) ||
+          a.id.toLowerCase().includes(q) ||
+          a.sector.toLowerCase().includes(q),
+      )
+      .slice(0, 8);
+  }, [allAssets, tokenQuery]);
+
+  const jumpToAsset = (id: string) => {
+    setTokenQuery("");
+    setSearchFocused(false);
+    router.push(`/assets/${encodeURIComponent(id)}`);
+  };
 
   const loadAsset = useCallback(async () => {
     setLoading(true);
@@ -101,7 +134,78 @@ export function AssetDeepDiveClient({ assetId }: { assetId: string }) {
           </p>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "6px" }}>
+        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
+          {/* Deep Dive Token Search Bar */}
+          <div style={{ position: "relative" }}>
+            <input
+              type="text"
+              className="input"
+              placeholder="Search token (SOL, BTC, NVDAx, ZEC)..."
+              value={tokenQuery}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setTimeout(() => setSearchFocused(false), 160)}
+              onChange={(e) => setTokenQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && searchMatches[0]) {
+                  jumpToAsset(searchMatches[0].id);
+                }
+              }}
+              style={{ width: "250px", padding: "7px 12px", fontSize: "0.84rem" }}
+            />
+            {searchFocused && searchMatches.length > 0 && (
+              <div
+                style={{
+                  position: "absolute",
+                  top: "calc(100% + 6px)",
+                  left: 0,
+                  right: 0,
+                  background: "rgba(9, 13, 24, 0.97)",
+                  backdropFilter: "blur(18px)",
+                  border: "1px solid rgba(255, 255, 255, 0.16)",
+                  borderRadius: "10px",
+                  boxShadow: "0 18px 42px rgba(0, 0, 0, 0.75)",
+                  overflow: "hidden",
+                  zIndex: 40,
+                }}
+              >
+                {searchMatches.map((a) => (
+                  <button
+                    key={a.id}
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      jumpToAsset(a.id);
+                    }}
+                    style={{
+                      width: "100%",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      padding: "8px 12px",
+                      background: "transparent",
+                      border: "none",
+                      borderBottom: "1px solid rgba(255, 255, 255, 0.06)",
+                      color: "#f8fafc",
+                      cursor: "pointer",
+                      textAlign: "left",
+                      fontSize: "0.82rem",
+                    }}
+                  >
+                    <span>
+                      <strong>{a.symbol}</strong>{" "}
+                      <span style={{ color: "var(--muted)", fontSize: "0.76rem" }}>
+                        {a.name}
+                      </span>
+                    </span>
+                    <span className="tabular" style={{ color: "#cbd5e1", fontSize: "0.78rem" }}>
+                      {formatUsd(a.market?.priceUsd)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
           {WINDOWS.map((w) => (
             <button
               key={w.key}
@@ -193,13 +297,7 @@ export function AssetDeepDiveClient({ assetId }: { assetId: string }) {
       </section>
 
       {/* Two-Column Lower Section: Catalyst Timeline + Volatility DNA */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))",
-          gap: "20px",
-        }}
-      >
+      <div className="deep-dive-grid">
         {/* Catalyst Timeline */}
         <section className="panel" style={{ display: "grid", gap: "14px", alignContent: "start" }}>
           <h2 style={{ fontSize: "1.02rem", fontWeight: 700 }}>

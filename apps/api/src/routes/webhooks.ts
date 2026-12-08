@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { VOLATILITY_THRESHOLDS } from "@cvae/shared";
+import { isAuthorizedSyncRequest } from "../middleware/security.js";
 import { dispatchAttributionAlert } from "../services/alerts.js";
 import { getAppContext } from "../services/context.js";
 
@@ -16,6 +17,13 @@ webhookRoutes.post("/dispatch", async (c) => {
     eventId?: string;
     dryRun?: boolean;
   };
+
+  if (!body.dryRun && !isAuthorizedSyncRequest(c)) {
+    return c.json(
+      { error: "Unauthorized: valid X-Sync-Secret header required for live webhook dispatch." },
+      401,
+    );
+  }
 
   const recent = await ctx.repo.listAttributedAnomalies(100);
   const target = body.eventId

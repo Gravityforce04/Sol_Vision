@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Crypto & RWA Volatility Attribution",
+  "name": "VoliTrack — Crypto & RWA Volatility Attribution",
   "version": "0.1.0",
   "description": "See why a Solana token, major crypto asset, or tokenized stock is moving — powered by CoinGecko API.",
   "permissions": ["sidePanel", "activeTab", "storage"],

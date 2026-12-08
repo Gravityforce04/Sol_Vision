@@ -1,5 +1,9 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+import {
+  createIpRateLimiter,
+  resolveCorsOrigin,
+} from "./middleware/security.js";
 import { screenerRoutes } from "./routes/screener.js";
 import { attributionRoutes } from "./routes/attributions.js";
 import { radarRoutes } from "./routes/radar.js";
@@ -13,15 +17,18 @@ export function createApp() {
   app.use(
     "/api/*",
     cors({
-      origin: "*",
+      origin: (origin) => resolveCorsOrigin(origin),
       allowMethods: ["GET", "POST", "OPTIONS"],
+      allowHeaders: ["Content-Type", "X-Sync-Secret", "Authorization"],
     }),
   );
+
+  app.use("/api/*", createIpRateLimiter());
 
   app.get("/health", (c) =>
     c.json({
       status: "ok",
-      service: "crypto-volatility-attribution-engine-api",
+      service: "volitrack-api",
       attribution: "Data powered by CoinGecko API",
       timestamp: new Date().toISOString(),
     }),

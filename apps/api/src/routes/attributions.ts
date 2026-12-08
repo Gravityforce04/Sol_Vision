@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import {
   computeVolatilityDna,
+  deduplicateAttributedAnomalies,
   detectCrossAssetDecouplings,
 } from "@cvae/engine";
 import { CATALYST_TAXONOMY } from "@cvae/shared";
@@ -18,7 +19,9 @@ attributionRoutes.get("/", async (c) => {
   const minConfidence = Number(c.req.query("minConfidence") ?? 0);
   const limit = Math.min(100, Number(c.req.query("limit") ?? 50));
 
-  const all = await ctx.repo.listAttributedAnomalies(limit);
+  const all = deduplicateAttributedAnomalies(
+    await ctx.repo.listAttributedAnomalies(limit * 2),
+  ).slice(0, limit);
   const items = all.filter((item) => {
     if (tag && item.attribution.primaryCatalystTag !== tag) return false;
     if (item.attribution.confidenceScore < minConfidence) return false;
@@ -56,7 +59,9 @@ attributionRoutes.get("/catalysts/live", async (c) => {
  */
 attributionRoutes.get("/decoupling/radar", async (c) => {
   const ctx = getAppContext();
-  const recent = await ctx.repo.listAttributedAnomalies(150);
+  const recent = deduplicateAttributedAnomalies(
+    await ctx.repo.listAttributedAnomalies(200),
+  );
   const decouplingEvents = detectCrossAssetDecouplings({
     attributedAnomalies: recent,
     watchlist: ctx.watchlist,
@@ -98,7 +103,9 @@ attributionRoutes.get("/:assetId/dna", async (c) => {
   const thresholdPct = Number(c.req.query("thresholdPct") ?? 5);
 
   const asset = ctx.watchlist.find((a) => a.id === assetId);
-  const history = await ctx.repo.listAttributedAnomaliesByAsset(assetId, 500);
+  const history = deduplicateAttributedAnomalies(
+    await ctx.repo.listAttributedAnomaliesByAsset(assetId, 500),
+  );
   const dna = computeVolatilityDna({
     assetId,
     symbol: asset?.symbol ?? assetId.toUpperCase(),

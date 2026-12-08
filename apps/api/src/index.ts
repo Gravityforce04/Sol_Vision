@@ -1,5 +1,6 @@
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.js";
+import { warmNewsCache } from "./routes/news.js";
 import { getAppContext } from "./services/context.js";
 import { getVolatilityPoller } from "./services/poller.js";
 
@@ -10,9 +11,10 @@ const app = createApp();
 
 serve({ fetch: app.fetch, port }, (info) => {
   console.log(
-    `[cvae-api] Listening on http://localhost:${info.port} (Data powered by CoinGecko API)`,
+    `[volitrack-api] Listening on http://localhost:${info.port} (Data powered by CoinGecko API)`,
   );
   if (process.env.DISABLE_AUTO_POLL !== "true") {
     poller.start();
+    warmNewsCache();
   }
 });

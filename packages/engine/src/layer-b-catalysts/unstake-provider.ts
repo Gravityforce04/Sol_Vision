@@ -9,16 +9,21 @@ export interface DefiTvlSummary {
   updatedAt: string;
 }
 
+let cachedTvl: { value: DefiTvlSummary; expiresAt: number } | null = null;
+
 /**
- * Fetches total DeFi TVL history from DeFiLlama to quantify weekly liquidity drains
- * (e.g., >5–15% DeFi TVL contraction across the week).
+ * Fetches total DeFi TVL history from DeFiLlama (15-min memory cache + 4.5s timeout).
  */
 export async function fetchDefiTvlSummary(
   defillamaBaseUrl = "https://api.llama.fi",
 ): Promise<DefiTvlSummary | null> {
+  if (cachedTvl && Date.now() < cachedTvl.expiresAt) {
+    return cachedTvl.value;
+  }
   try {
     const res = await fetch(`${defillamaBaseUrl}/v2/historicalChainTvl`, {
       headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(4500),
     });
     if (!res.ok) return null;
     const series = (await res.json()) as Array<{ date: number; tvl: number }>;
@@ -32,14 +37,16 @@ export async function fetchDefiTvlSummary(
       (((latest.tvl - weekAgo.tvl) / weekAgo.tvl) * 100).toFixed(2),
     );
 
-    return {
+    const summary: DefiTvlSummary = {
       latestTvlUsd: latest.tvl,
       tvl7dAgoUsd: weekAgo.tvl,
       change7dPct,
       updatedAt: new Date(latest.date * 1000).toISOString(),
     };
+    cachedTvl = { value: summary, expiresAt: Date.now() + 15 * 60 * 1000 };
+    return summary;
   } catch {
-    return null;
+    return cachedTvl?.value ?? null;
   }
 }
 
@@ -140,6 +147,7 @@ export class UnstakeLiquidityProvider implements CatalystProvider {
     try {
       const res = await fetch(`${this.defillamaBaseUrl}/emissions`, {
         headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(4500),
       });
       if (res.ok) {
         const list = (await res.json()) as Array<{

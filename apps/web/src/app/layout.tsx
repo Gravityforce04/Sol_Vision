@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import GhostFibers from "../components/GhostFibers";
+import { TopHeader } from "../components/TopHeader";
+import { WalletProvider } from "../components/WalletContext";
 import { CoinGeckoAttribution } from "../components/CoinGeckoAttribution";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Crypto & On-Chain RWA Volatility Attribution Engine",
+  title: "VoliTrack — Crypto & On-Chain RWA Volatility Attribution Engine",
   description:
-    "Detect abnormal volatility across Solana tokens, major crypto, and tokenized RWAs — paired automatically with categorized root causes.",
+    "Detect abnormal volatility across Solana tokens, major crypto assets, and tokenized RWAs — paired automatically with categorized root causes.",
 };
 
 export default function RootLayout({
@@ -17,49 +19,66 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <header
+        {/* Full-Page White-Line GhostFibers Background */}
+        <div
+          aria-hidden="true"
           style={{
-            borderBottom: "1px solid var(--border)",
-            padding: "14px 24px",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            background: "var(--surface)",
+            position: "fixed",
+            inset: 0,
+            zIndex: 0,
+            pointerEvents: "none",
           }}
         >
-          <div style={{ display: "flex", gap: "20px", alignItems: "center" }}>
-            <Link href="/" style={{ fontWeight: 700, fontSize: "1.05rem" }}>
-              Volatility Attribution Engine
-            </Link>
-            <nav style={{ display: "flex", gap: "16px", color: "var(--muted)", fontSize: "0.9rem" }}>
-              <Link href="/">Screener</Link>
-              <Link href="/news">News Impact</Link>
-              <Link href="/radar">72h Risk Radar</Link>
-              <Link href="/assets/solana">SOL Deep Dive</Link>
-            </nav>
+          <GhostFibers
+            glowColor="#ffffff"
+            lineColor="#ffffff"
+            secondaryColor="#cbd5e1"
+            layers={3}
+            twist={1.2}
+            threads={72}
+            fiberStyle="lines"
+            depthOfField={0.85}
+            hoverEffect="focus"
+            intro={true}
+            mouseInteraction={true}
+            brightness={0.48}
+            glow={0.5}
+          />
+        </div>
+
+        {/* Foreground Application Shell */}
+        <WalletProvider>
+          <div
+            style={{
+              position: "relative",
+              zIndex: 1,
+              minHeight: "100vh",
+              display: "flex",
+              flexDirection: "column",
+            }}
+          >
+            <TopHeader />
+
+            <main className="app-main">
+              {children}
+            </main>
+
+            <footer
+              style={{
+                borderTop: "1px solid rgba(255, 255, 255, 0.08)",
+                marginTop: "48px",
+                padding: "14px clamp(12px, 2.2vw, 28px)",
+                display: "flex",
+                justifyContent: "flex-end",
+                alignItems: "center",
+                background: "rgba(5, 7, 13, 0.72)",
+                backdropFilter: "blur(10px)",
+              }}
+            >
+              <CoinGeckoAttribution />
+            </footer>
           </div>
-          <CoinGeckoAttribution compact />
-        </header>
-
-        <main style={{ maxWidth: "1280px", margin: "0 auto", padding: "24px" }}>
-          {children}
-        </main>
-
-        <footer
-          style={{
-            borderTop: "1px solid var(--border)",
-            marginTop: "48px",
-            padding: "16px 24px",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            color: "var(--muted)",
-            fontSize: "0.85rem",
-          }}
-        >
-          <span>Built for Long Tail: CoinGecko API Hackathon on Solana</span>
-          <CoinGeckoAttribution />
-        </footer>
+        </WalletProvider>
       </body>
     </html>
   );

@@ -66,20 +66,19 @@ export class ProtocolUpgradeProvider implements CatalystProvider {
   }
 
   private async fetchGithubReleases(): Promise<RawCatalystEvent[]> {
-    const events: RawCatalystEvent[] = [];
     const headers: Record<string, string> = {
       Accept: "application/vnd.github+json",
-      "User-Agent": "CVAE-Hackathon-App",
+      "User-Agent": "VoliTrack-App",
       ...(this.githubToken ? { Authorization: `Bearer ${this.githubToken}` } : {}),
     };
 
-    for (const target of MONITORED_GITHUB_REPOS) {
-      try {
+    const settled = await Promise.allSettled(
+      MONITORED_GITHUB_REPOS.map(async (target) => {
         const res = await fetch(
           `https://api.github.com/repos/${target.repo}/releases?per_page=3`,
-          { headers },
+          { headers, signal: AbortSignal.timeout(4000) },
         );
-        if (!res.ok) continue;
+        if (!res.ok) return [];
         const releases = (await res.json()) as Array<{
           id: number;
           tag_name: string;
@@ -88,9 +87,10 @@ export class ProtocolUpgradeProvider implements CatalystProvider {
           published_at?: string;
           body?: string;
         }>;
+        const out: RawCatalystEvent[] = [];
         for (const rel of releases) {
           if (!rel.published_at) continue;
-          events.push({
+          out.push({
             id: `gh-release-${target.repo.replace("/", "-")}-${rel.id}`,
             category: "CHAIN_UPGRADE",
             sourceType: "github_release",
@@ -106,11 +106,14 @@ export class ProtocolUpgradeProvider implements CatalystProvider {
             authorityScore: 0.92,
           });
         }
-      } catch {
-        // Non-fatal
-      }
-    }
+        return out;
+      }),
+    );
 
+    const events: RawCatalystEvent[] = [];
+    for (const r of settled) {
+      if (r.status === "fulfilled") events.push(...r.value);
+    }
     return events;
   }
 
