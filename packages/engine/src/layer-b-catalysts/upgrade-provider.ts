@@ -68,7 +68,7 @@ export class ProtocolUpgradeProvider implements CatalystProvider {
   private async fetchGithubReleases(): Promise<RawCatalystEvent[]> {
     const headers: Record<string, string> = {
       Accept: "application/vnd.github+json",
-      "User-Agent": "VoliTrack-App",
+      "User-Agent": "SolVision-App",
       ...(this.githubToken ? { Authorization: `Bearer ${this.githubToken}` } : {}),
     };
 

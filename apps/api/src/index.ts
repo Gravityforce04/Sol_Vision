@@ -11,7 +11,7 @@ const app = createApp();
 
 serve({ fetch: app.fetch, port }, (info) => {
   console.log(
-    `[volitrack-api] Listening on http://localhost:${info.port} (Data powered by CoinGecko API)`,
+    `[solvision-api] Listening on http://localhost:${info.port} (Data powered by CoinGecko API)`,
   );
   if (process.env.DISABLE_AUTO_POLL !== "true") {
     poller.start();

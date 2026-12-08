@@ -2,7 +2,7 @@
   <rect width="1200" height="620" fill="#05070d"/>
   <path d="M-20,540 C340,420 680,580 1240,220" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1.5"/>
 
-  <text x="44" y="48" fill="#ffffff" font-family="system-ui, sans-serif" font-size="22" font-weight="800">VoliTrack — News &amp; Catalyst Intelligence Hub + 72h Solana Risk Radar</text>
+  <text x="44" y="48" fill="#ffffff" font-family="system-ui, sans-serif" font-size="22" font-weight="800">SolVision — News &amp; Catalyst Intelligence Hub + 72h Solana Risk Radar</text>
   <text x="44" y="70" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="13">5-category market breakdown paired with live affected token prices (Market Cap, 24h, 7d) and live Helius Solana Epoch tracking</text>
 
   <!-- 5 Category Cards -->

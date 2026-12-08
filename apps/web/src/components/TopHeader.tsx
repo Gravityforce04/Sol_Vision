@@ -177,15 +177,15 @@ export function TopHeader() {
       }}
     >
       <div className="app-header-inner">
-        {/* Left: VoliTrack TechText (time-based sweep only) + 3 Nav Items */}
+        {/* Left: SolVision TechText (time-based sweep only) + 3 Nav Items */}
         <div className="app-header-left">
           <Link
             href="/"
-            aria-label="VoliTrack Home"
+            aria-label="SolVision Home"
             className="app-brand-link"
           >
             <TechText
-              text="VoliTrack"
+              text="SolVision"
               fontWeight={600}
               fontSize={32}
               reveal="letter"

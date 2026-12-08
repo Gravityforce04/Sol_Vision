@@ -1,12 +1,12 @@
-# VoliTrack — Vercel & Production Deployment Guide
+# SolVision — Vercel & Production Deployment Guide
 
-This guide covers deploying **VoliTrack** (`apps/web`) publicly on **Vercel**, securing all API keys (`CoinGecko`, `Helius`, `Gemini`), preventing token/quota overuse under public traffic, and handling backend hosting (`apps/api`).
+This guide covers deploying **SolVision** (`apps/web`) publicly on **Vercel**, securing all API keys (`CoinGecko`, `Helius`, `Gemini`), preventing token/quota overuse under public traffic, and handling backend hosting (`apps/api`).
 
 ---
 
 ## 1. Architecture Choice: Why `apps/web` Goes on Vercel & How to Host `apps/api`
 
-VoliTrack is an npm-workspaces monorepo with two runtime apps:
+SolVision is an npm-workspaces monorepo with two runtime apps:
 
 | App | Stack | Runtime Characteristics |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ If you must host **both** frontend and backend exclusively on Vercel:
 
 ### Prerequisites
 - Push this repository to **GitHub** (verify `.env.local` and `data/*.sqlite` are NOT committed — both are already in `.gitignore`).
-- Ensure your backend API (`apps/api`) is deployed and reachable over HTTPS (e.g. `https://volitrack-api.up.railway.app`).
+- Ensure your backend API (`apps/api`) is deployed and reachable over HTTPS (e.g. `https://SolVision-api.up.railway.app`).
 
 ### Step 1: Import Repository in Vercel
 1. Go to [vercel.com/new](https://vercel.com/new) and import your GitHub repository.
@@ -60,7 +60,7 @@ In **Project Settings → Environment Variables** (Production & Preview):
 
 ### Step 4: Deploy & Verify Frontend
 1. Click **Deploy**.
-2. Once live (e.g. `https://volitrack.vercel.app`), copy the exact production URL (and any custom domain) — you will lock the backend's `ALLOWED_ORIGINS` to this URL in Section 3.
+2. Once live (e.g. `https://SolVision.vercel.app`), copy the exact production URL (and any custom domain) — you will lock the backend's `ALLOWED_ORIGINS` to this URL in Section 3.
 
 ---
 
@@ -77,7 +77,7 @@ In **Project Settings → Environment Variables** (Production & Preview):
 ```env
 NODE_ENV=production
 API_PORT=4000
-ALLOWED_ORIGINS=https://volitrack.vercel.app
+ALLOWED_ORIGINS=https://SolVision.vercel.app
 SYNC_SECRET=<generate-a-32-byte-random-hex-string>
 RATE_LIMIT_RPM=90
 DISABLE_AUTO_POLL=false
@@ -128,7 +128,7 @@ Expected result: **zero matches**.
 
 ## 5. Public Access & Preventing API / LLM Token Overuse
 
-Public users browsing a hackathon demo can accidentally (or maliciously) hammer endpoints and burn through CoinGecko credits, Helius RPC credits, or Gemini LLM tokens. VoliTrack already includes **six layers of protection**:
+Public users browsing a hackathon demo can accidentally (or maliciously) hammer endpoints and burn through CoinGecko credits, Helius RPC credits, or Gemini LLM tokens. SolVision already includes **six layers of protection**:
 
 ### Layer 1 — Read Traffic Never Triggers LLM Calls
 - Public read endpoints (`GET /api/v1/screener`, `/api/v1/attributions`, `/api/v1/news/impact`, `/api/v1/radar/upcoming`, `/api/v1/screener/:assetId/volatility`) **only read from SQLite or cached feeds**.
@@ -153,14 +153,14 @@ Public users browsing a hackathon demo can accidentally (or maliciously) hammer 
 - Expired IP buckets are automatically pruned every 2 minutes to prevent memory leaks.
 
 ### Layer 5 — Strict CORS Allow-List (`ALLOWED_ORIGINS`)
-- Setting `ALLOWED_ORIGINS=https://volitrack.vercel.app` blocks third-party websites from piggybacking on your backend API from their users' browsers.
+- Setting `ALLOWED_ORIGINS=https://SolVision.vercel.app` blocks third-party websites from piggybacking on your backend API from their users' browsers.
 - *(Note: If you also want the Chrome Extension to work against the production API, add `chrome-extension://<your-extension-id>` to `ALLOWED_ORIGINS`.)*
 
 ### Layer 6 — Provider-Side Hard Spend & Quota Caps (Must Configure in Dashboards)
 Always set hard ceilings at the API provider level as a final safety net:
 1. **Google AI Studio (Gemini):** Set a daily request/token quota cap on your `GEMINI_API_KEY` and disable pay-as-you-go billing auto-overages if running on free/hackathon credits.
 2. **Helius Dashboard:** Enable credit usage alerts and set a monthly credit cap on your RPC key; restrict RPC methods if desired.
-3. **CoinGecko Developer Dashboard:** Monitor monthly call credit usage (Analyst plan: 500 RPM / 500k monthly calls). With 60s market caching + 5m news SWR, VoliTrack uses **< 60,000 calls/month** even running 24/7.
+3. **CoinGecko Developer Dashboard:** Monitor monthly call credit usage (Analyst plan: 500 RPM / 500k monthly calls). With 60s market caching + 5m news SWR, SolVision uses **< 60,000 calls/month** even running 24/7.
 4. **Vercel Dashboard:** Enable **Spend Management** (Pro) or stay on Hobby plan (hard usage caps, $0 surprise bills), and enable **Vercel Attack Challenge Mode** if needed during public demo traffic.
 
 ---

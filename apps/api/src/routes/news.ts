@@ -207,7 +207,7 @@ export function warmNewsCache(): void {
   if (inflightRefresh) return;
   inflightRefresh = buildNewsPayload()
     .catch((err) => {
-      console.error("[volitrack-news] Background refresh failed:", err);
+      console.error("[solvision-news] Background refresh failed:", err);
       return (
         cachedPayload ?? {
           allMapped: [],

@@ -28,7 +28,7 @@ export function createApp() {
   app.get("/health", (c) =>
     c.json({
       status: "ok",
-      service: "volitrack-api",
+      service: "solvision-api",
       attribution: "Data powered by CoinGecko API",
       timestamp: new Date().toISOString(),
     }),

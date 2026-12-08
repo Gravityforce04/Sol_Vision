@@ -189,7 +189,7 @@ export class NewsShockProvider implements CatalystProvider {
     const settled = await Promise.allSettled(
       RSS_FEEDS.map(async (feed) => {
         const res = await fetch(feed.url, {
-          headers: { "User-Agent": "VoliTrack/1.0" },
+          headers: { "User-Agent": "SolVision/1.0" },
           signal: AbortSignal.timeout(4500),
         });
         if (!res.ok) return [];

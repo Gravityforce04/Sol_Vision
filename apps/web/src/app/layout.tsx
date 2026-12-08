@@ -6,7 +6,7 @@ import { CoinGeckoAttribution } from "../components/CoinGeckoAttribution";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "VoliTrack — Crypto & On-Chain RWA Volatility Attribution Engine",
+  title: "SolVision — Crypto & On-Chain RWA Volatility Attribution Engine",
   description:
     "Detect abnormal volatility across Solana tokens, major crypto assets, and tokenized RWAs — paired automatically with categorized root causes.",
 };

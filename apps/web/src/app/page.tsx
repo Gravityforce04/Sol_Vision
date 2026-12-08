@@ -6,7 +6,7 @@ export default function ScreenerPage() {
     <Suspense
       fallback={
         <div className="panel" style={{ color: "var(--muted)", textAlign: "center", padding: "36px" }}>
-          Loading VoliTrack Screener...
+          Loading SolVision Screener...
         </div>
       }
     >

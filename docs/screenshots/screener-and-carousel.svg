@@ -26,9 +26,9 @@
   <!-- Top Header -->
   <rect x="0" y="0" width="1200" height="58" fill="#05070d" fill-opacity="0.9"/>
   <line x1="0" y1="58" x2="1200" y2="58" stroke="#1e293b"/>
-  <!-- TechText VoliTrack -->
+  <!-- TechText SolVision -->
   <rect x="36" y="13" width="144" height="32" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-dasharray="3 3"/>
-  <text x="46" y="36" fill="#ffffff" font-family="system-ui, sans-serif" font-size="24" font-weight="700" letter-spacing="-0.8">VoliTrack</text>
+  <text x="46" y="36" fill="#ffffff" font-family="system-ui, sans-serif" font-size="24" font-weight="700" letter-spacing="-0.8">SolVision</text>
   <text x="220" y="34" fill="#ffffff" font-family="system-ui, sans-serif" font-size="14" font-weight="600">Products</text>
   <rect x="247" y="42" width="4" height="4" fill="#ffffff"/>
   <text x="310" y="34" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="14">Deep Dives</text>

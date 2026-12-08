@@ -29,7 +29,7 @@ export function formatAlertPayloads(item: AttributedAnomaly) {
   const dirIcon = anomaly.returnPct >= 0 ? "🟢" : "🔴";
 
   const discord = {
-    username: "VoliTrack Alerts",
+    username: "SolVision Alerts",
     embeds: [
       {
         title: `${dirIcon} $${anomaly.symbol} ${sign}${anomaly.returnPct.toFixed(2)}% (${anomaly.zScore > 0 ? "+" : ""}${anomaly.zScore}σ)`,
@@ -53,7 +53,7 @@ export function formatAlertPayloads(item: AttributedAnomaly) {
           },
         ],
         footer: {
-          text: "Data powered by CoinGecko API • VoliTrack Volatility Attribution Engine",
+          text: "Data powered by CoinGecko API • SolVision Volatility Attribution Engine",
         },
         timestamp: anomaly.detectedAt,
       },

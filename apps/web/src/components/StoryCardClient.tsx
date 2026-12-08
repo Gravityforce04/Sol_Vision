@@ -137,7 +137,7 @@ export function StoryCardClient({ eventId }: { eventId: string }) {
     // Header
     ctx.fillStyle = "#94a3b8";
     ctx.font = "600 22px system-ui, sans-serif";
-    ctx.fillText("VOLITRACK • VOLATILITY STORY CARD", 64, 86);
+    ctx.fillText("SOLVISION • VOLATILITY STORY CARD", 64, 86);
 
     ctx.fillStyle = "#8dc63f";
     ctx.font = "600 20px system-ui, sans-serif";
@@ -247,7 +247,7 @@ export function StoryCardClient({ eventId }: { eventId: string }) {
               textTransform: "uppercase",
             }}
           >
-            VoliTrack • Volatility Story Card
+            SolVision • Volatility Story Card
           </span>
           <CoinGeckoAttribution compact />
         </div>
