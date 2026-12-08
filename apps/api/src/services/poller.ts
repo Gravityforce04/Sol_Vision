@@ -8,6 +8,7 @@ import type {
   WatchlistAsset,
 } from "@cvae/shared";
 import type { AppContext } from "./context.js";
+import { dispatchAttributionAlert } from "./alerts.js";
 
 export interface PollRunSummary {
   window: VolatilityWindow;
@@ -173,7 +174,9 @@ export class VolatilityPoller {
             catalystEvents: liveCatalysts,
             llm: this.ctx.llm,
           });
-          await this.ctx.repo.saveAttributedAnomaly({ anomaly, attribution });
+          const saved = { anomaly, attribution };
+          await this.ctx.repo.saveAttributedAnomaly(saved);
+          void dispatchAttributionAlert(saved).catch(() => {});
           anomaliesDetected += 1;
         }
       } catch (err) {

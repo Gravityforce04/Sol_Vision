@@ -1,33 +1,47 @@
 import { Hono } from "hono";
 import { VOLATILITY_THRESHOLDS } from "@cvae/shared";
+import { dispatchAttributionAlert } from "../services/alerts.js";
+import { getAppContext } from "../services/context.js";
 
 export const webhookRoutes = new Hono();
 
 /**
  * POST /api/v1/webhooks/dispatch
- * Dispatches high-confidence (>80%) volatility attribution alerts to Telegram or Discord.
+ * Dispatches high-confidence (>= 80%) volatility attribution alerts to Discord / Telegram.
+ * Pass `{ "eventId": "...", "dryRun": true }` to preview formatted alert payloads without sending.
  */
 webhookRoutes.post("/dispatch", async (c) => {
+  const ctx = getAppContext();
   const body = (await c.req.json().catch(() => ({}))) as {
     eventId?: string;
-    confidenceScore?: number;
+    dryRun?: boolean;
   };
 
-  const confidence = body.confidenceScore ?? 0;
-  if (confidence < VOLATILITY_THRESHOLDS.WEBHOOK_ALERT_MIN_CONFIDENCE) {
+  const recent = await ctx.repo.listAttributedAnomalies(100);
+  const target = body.eventId
+    ? recent.find((item) => item.anomaly.id === body.eventId)
+    : recent.find(
+        (item) =>
+          item.attribution.confidenceScore >=
+          VOLATILITY_THRESHOLDS.WEBHOOK_ALERT_MIN_CONFIDENCE,
+      ) ?? recent[0];
+
+  if (!target) {
     return c.json(
       {
         dispatched: false,
-        reason: `Confidence ${confidence}% is below alert threshold (${VOLATILITY_THRESHOLDS.WEBHOOK_ALERT_MIN_CONFIDENCE}%).`,
+        reason: "No attributed anomalies found in SQLite yet. Run POST /api/v1/screener/sync first.",
       },
-      200,
+      404,
     );
   }
 
-  // TODO(Day 8): Send formatted payload to DISCORD_WEBHOOK_URL and/or Telegram Bot API.
+  const result = await dispatchAttributionAlert(target, {
+    dryRun: body.dryRun,
+  });
+
   return c.json({
-    dispatched: false,
-    eventId: body.eventId ?? null,
-    note: "Webhook dispatcher scaffold ready — configure DISCORD_WEBHOOK_URL or TELEGRAM_BOT_TOKEN.",
+    attribution: "Data powered by CoinGecko API",
+    ...result,
   });
 });

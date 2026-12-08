@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "echo \"Extension dev build — wire WXT or Vite/CRXJS on Day 7\"",
+    "build": "tsc && node build-assets.mjs",
+    "dev": "npm run build",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

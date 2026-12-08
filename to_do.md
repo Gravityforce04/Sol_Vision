@@ -54,12 +54,12 @@
 - [x] Fixed SQLite root-path split (`data/cvae.sqlite` vs `apps/api/data/cvae.sqlite`) and upgraded `npm run backfill:dna` to use 90 true daily candles + multi-regime shock thresholds (`>=3.5%` RWA / `>=5%` crypto / 3-day drawdowns)
 
 ### Days 7–8: Browser Extension, MCP Server & Alert Webhooks (P1)
-- [ ] Configure **WXT** (or Vite + CRXJS) build pipeline for `apps/extension` so the extension loads cleanly in Chrome (`chrome://extensions`)
-- [ ] Implement Shadow DOM `"Why is it moving?"` pill injection on DexScreener, Birdeye, Jupiter, and CoinGecko token pages
-- [ ] Implement cashtag (`$SOL`, `$ZEC`, `$TSLAx`) hover tooltip on X (`x.com` / `twitter.com`)
-- [ ] Wire Chrome Side Panel (`apps/extension/src/sidepanel/`) to display live catalyst timeline, Z-score, Volatility DNA, and CoinGecko attribution badge
-- [ ] Complete `@cvae/mcp-server` using `@modelcontextprotocol/sdk` (`StdioServerTransport`) wiring all 4 tools to `@cvae/api`, and test locally in Claude Desktop / Cursor
-- [ ] Complete Telegram & Discord alert formatting and delivery in `apps/api/src/routes/webhooks.ts` for $\ge 80\%$ confidence events
+- [x] Built loadable Chrome MV3 extension (`apps/extension`, `npm run build --workspace=@cvae/extension` outputs unpacked `apps/extension/dist` ready for `chrome://extensions`)
+- [x] Implemented self-contained Shadow DOM `"Why is $TOKEN moving?"` floating pill + expandable catalyst card on CoinGecko, DexScreener, Birdeye, Jupiter, and X (`apps/extension/src/content/overlay.ts`)
+- [x] Implemented Chrome MV3 background service worker (`apps/extension/src/background/service-worker.ts`) with 60s attribution caching & context matching
+- [x] Built live Chrome Side Panel (`apps/extension/src/sidepanel/index.html` + `main.ts`) displaying live price, Market Cap, 24h/7d %, Z-score, catalyst attribution, 90-day Volatility DNA, and mandatory CoinGecko attribution badge
+- [x] Completed live `@cvae/mcp-server` using `@modelcontextprotocol/sdk` (`StdioServerTransport` + `ListTools`/`CallTool` handlers in `apps/mcp-server/src/index.ts` & `handlers.ts`) proxying all 4 tools to `@cvae/api`
+- [x] Completed Discord Embed & Telegram Markdown alert dispatcher (`apps/api/src/services/alerts.ts` + `POST /api/v1/webhooks/dispatch` + auto-dispatch in `VolatilityPoller` for $\ge 80\%$ confidence events)
 
 ### Day 9: Polish, Compliance & Submission Prep (P0 — Mandatory)
 - [ ] Audit every chart, dashboard view, extension side panel, and shareable card for the visible **"Data powered by CoinGecko API"** badge & official CoinGecko logo

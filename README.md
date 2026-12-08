@@ -142,9 +142,26 @@ Use this checklist to verify each component end-to-end from a browser or termina
 | **6. Attributions & 90d Volatility DNA** | Browser:<br>• `http://localhost:4000/api/v1/attributions`<br>• `http://localhost:4000/api/v1/attributions/solana/dna` | List of detected anomalies paired with their grounded catalyst tag/explanation, plus the 90-day Volatility DNA breakdown for `SOL`. |
 | **7. 72h Risk Radar & Live Solana Epoch** | Browser: `http://localhost:4000/api/v1/radar/upcoming` | Sorted list of upcoming catalysts including the **live Solana Epoch boundary countdown** (fetched from Helius RPC), Alpenglow/Firedancer upgrades, and FOMC/tokenomics milestones. |
 | **8. Web Dashboard (`@cvae/web`)** | Browser:<br>• `http://localhost:3000/` (Screener)<br>• `http://localhost:3000/radar` (72h Risk Radar)<br>• `http://localhost:3000/assets/solana` (Asset Deep Dive)<br>• `http://localhost:3000/embed/demo-event` (Shareable Card) | Dark analytics UI with navigation header, catalyst taxonomy badges, and visible **"Data powered by CoinGecko API"** badge on every view. *(Currently at Day 1–2 scaffold; interactive tables, Lightweight Charts, and wallet connect are scheduled for Days 5–6.)* |
-| **9. MCP Server (`@cvae/mcp-server`)** | Terminal: `npm run dev:mcp` | Logs `[cvae-mcp-server] Ready (4 tools registered, API=http://localhost:4000)` listing `get_volatility_catalysts`, `get_upcoming_unstake_risks`, `get_volatility_dna`, and `scan_solana_wallet_catalysts`. *(Full stdio transport wiring is scheduled for Day 8.)* |
-| **10. Chrome Extension (`@cvae/extension`)** | Folder: `apps/extension/` (`manifest.json`, `src/sidepanel/index.html`) | Manifest V3 extension scaffold with cashtag/Solana mint detector (`ticker-detector.ts`) and Side Panel UI. *(WXT/Vite build bundling for `chrome://extensions` is scheduled for Day 7.)* |
-| **11. Layer A Math & SQLite Persistence** | Terminal: `npm run test` | `6/6` automated tests pass (`@cvae/db` SQLite repository + TTL cache expiration; `@cvae/engine` Z-score, idiosyncratic spike, broad market beta guard, and volume spike detection). |
+| **9. MCP Server (`@cvae/mcp-server`)** | Terminal: `npm run dev:mcp` *(or configure in Claude Desktop / Cursor)* | Runs live `@modelcontextprotocol/sdk` stdio transport exposing `get_volatility_catalysts`, `get_upcoming_unstake_risks`, `get_volatility_dna`, and `scan_solana_wallet_catalysts` proxied directly to `http://localhost:4000`. |
+| **10. Chrome Extension (`@cvae/extension`)** | 1. Run `npm run build --workspace=@cvae/extension`<br>2. Open `chrome://extensions` → Enable **Developer mode** → **Load unpacked** → select `apps/extension/dist` | Visit CoinGecko, DexScreener, Birdeye, Jupiter, or X (`$SOL`, `$BTC`, `$ZEC`, `$NVDAx`) to see the floating **"Why is $TOKEN moving?"** Shadow DOM pill, or click the extension icon to open the live **Side Panel** with 90d Volatility DNA. |
+| **11. Discord / Telegram Alert Webhooks** | Terminal:<br>`Invoke-RestMethod -Method Post "http://localhost:4000/api/v1/webhooks/dispatch" -ContentType "application/json" -Body '{"dryRun":true}'` | Returns formatted Discord Embed + Telegram Markdown alert payload for the latest high-confidence ($\ge 80\%$) attribution event. Set `DISCORD_WEBHOOK_URL` or `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` in `.env.local` for live delivery. |
+| **12. Layer A/B/C Math & SQLite Persistence** | Terminal: `npm run test` | `11/11` automated tests pass (`@cvae/db` SQLite repository + TTL cache; `@cvae/engine` Z-score, beta guard, volume spike, Quantum/ECC/RSA thematic matching, Decoupling Radar & DNA). |
+
+### Connecting the MCP Server to Claude Desktop / Cursor
+Add the following entry to your MCP client config (e.g., `claude_desktop_config.json` or `.cursor/mcp.json`) while `npm run dev:api` is running:
+```json
+{
+  "mcpServers": {
+    "volatility-attribution-engine": {
+      "command": "npx",
+      "args": ["tsx", "C:/Users/user/Documents/CoinGecko_Hackathon/apps/mcp-server/src/index.ts"],
+      "env": {
+        "API_BASE_URL": "http://localhost:4000"
+      }
+    }
+  }
+}
+```
 
 ---
 

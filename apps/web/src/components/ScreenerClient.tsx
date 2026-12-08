@@ -18,7 +18,7 @@ import {
 
 type TabKey = "all" | "solana_token" | "major_crypto" | "tokenized_rwa" | "wallet";
 
-type SortColumn = "change1h" | "change24h" | "change7d" | "zscore";
+type SortColumn = "mcap" | "change1h" | "change24h" | "change7d" | "zscore";
 type SortDir = "desc" | "asc";
 
 interface PhantomProvider {
@@ -172,6 +172,8 @@ export function ScreenerClient() {
     const q = search.trim().toLowerCase();
     const getSortVal = (row: ScreenerAssetRow): number | null => {
       switch (sortCol) {
+        case "mcap":
+          return row.market?.marketCapUsd ?? null;
         case "change1h":
           return row.market?.change1hPct ?? null;
         case "change24h":
@@ -558,9 +560,9 @@ export function ScreenerClient() {
                 <tr>
                   <th>Asset</th>
                   <th>Price</th>
-                  <th>Market Cap</th>
                   {(
                     [
+                      ["mcap", "Market Cap"],
                       ["change1h", "1h"],
                       ["change24h", "24h"],
                       ["change7d", "7d"],

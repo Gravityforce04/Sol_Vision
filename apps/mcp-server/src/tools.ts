@@ -22,8 +22,8 @@ export const MCP_TOOLS: McpToolSpec[] = [
         },
         timeframe: {
           type: "string",
-          enum: ["15m", "1h", "4h", "24h"],
-          default: "1h",
+          enum: ["1h", "4h", "24h", "7d", "1m", "3m", "1y", "max"],
+          default: "24h",
         },
       },
       required: ["token_address"],

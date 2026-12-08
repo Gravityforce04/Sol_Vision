@@ -5,6 +5,7 @@
   "description": "See why a Solana token, major crypto asset, or tokenized stock is moving — powered by CoinGecko API.",
   "permissions": ["sidePanel", "activeTab", "storage"],
   "host_permissions": [
+    "http://localhost:4000/*",
     "https://www.coingecko.com/*",
     "https://dexscreener.com/*",
     "https://birdeye.so/*",
@@ -13,11 +14,14 @@
     "https://twitter.com/*"
   ],
   "background": {
-    "service_worker": "dist/background/service-worker.js",
+    "service_worker": "background/service-worker.js",
     "type": "module"
   },
+  "action": {
+    "default_title": "Open Volatility Attribution Side Panel"
+  },
   "side_panel": {
-    "default_path": "src/sidepanel/index.html"
+    "default_path": "sidepanel/index.html"
   },
   "content_scripts": [
     {
@@ -29,7 +33,8 @@
         "https://x.com/*",
         "https://twitter.com/*"
       ],
-      "js": ["dist/content/overlay.js"]
+      "js": ["content/overlay.js"],
+      "run_at": "document_idle"
     }
   ]
 }
