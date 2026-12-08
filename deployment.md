@@ -36,18 +36,26 @@ If you must host **both** frontend and backend exclusively on Vercel:
 - Push this repository to **GitHub** (verify `.env.local` and `data/*.sqlite` are NOT committed — both are already in `.gitignore`).
 - Ensure your backend API (`apps/api`) is deployed and reachable over HTTPS (e.g. `https://SolVision-api.up.railway.app`).
 
-### Step 1: Import Repository in Vercel
-1. Go to [vercel.com/new](https://vercel.com/new) and import your GitHub repository.
-2. Keep **Root Directory** at the repository root (`.`) so npm workspaces can resolve `@cvae/shared` during the build.
-   - *(Alternatively, if you set Root Directory to `apps/web`, enable **"Include files outside the root directory in the Build Step"** in Vercel Project Settings → General.)*
+### Step 1 & 2: Configure Root Directory & Build Settings in Vercel
+In **Project Settings → General**, choose **one** of these two matching setups (do **not** mix them):
 
-### Step 2: Configure Build & Node Settings
-In **Project Settings → General → Build & Development Settings**:
+#### Setup A (Recommended — Root Directory set to `apps/web`)
+- **Root Directory:** `apps/web`
 - **Framework Preset:** `Next.js`
-- **Node.js Version:** `22.x` (required to match monorepo engine)
+- **Node.js Version:** `22.x`
+- **Install Command:** `npm install` *(or leave default)*
+- **Build Command:** `npm run build` *(or leave default `next build`)*
+- **Output Directory:** **Leave default (`.next`) — turn OFF Override**
+
+#### Setup B (Root Directory left empty / `.`)
+- **Root Directory:** *(empty)*
+- **Framework Preset:** `Next.js`
+- **Node.js Version:** `22.x`
 - **Install Command:** `npm install`
 - **Build Command:** `npm run build --workspace=@cvae/web`
 - **Output Directory:** `apps/web/.next`
+
+> **Common Error:** If Root Directory is `apps/web` **and** Output Directory is `apps/web/.next`, Vercel combines them into `apps/web/apps/web/.next` and fails with `NEXT_OUTPUT_DIR_MISSING`. Always leave Output Directory as default (`.next`) when Root Directory is `apps/web`.
 
 ### Step 3: Set Frontend Environment Variables (Vercel Dashboard)
 In **Project Settings → Environment Variables** (Production & Preview):

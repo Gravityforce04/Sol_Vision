@@ -148,10 +148,19 @@ export function ScreenerClient() {
     setSyncing(true);
     setError(null);
     try {
-      await fetchApi("/api/v1/screener/sync?window=1h", { method: "POST" });
+      try {
+        await fetchApi("/api/v1/screener/sync?window=1h", { method: "POST" });
+      } catch (syncErr) {
+        const msg = syncErr instanceof Error ? syncErr.message : "";
+        // In production with SYNC_SECRET enabled, public clients cannot trigger upstream syncs;
+        // silently fall back to reloading the latest backend-polled data.
+        if (!msg.includes("401")) {
+          throw syncErr;
+        }
+      }
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Sync failed");
+      setError(err instanceof Error ? err.message : "Refresh failed");
     } finally {
       setSyncing(false);
     }
