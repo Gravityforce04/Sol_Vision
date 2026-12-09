@@ -3,7 +3,7 @@
  * Fetches & caches live volatility attribution data from the configured SolVision API
  * (Render URL or http://localhost:4000) and serves the content script overlay.
  */
-export const DEFAULT_API_BASE_URL = "http://localhost:4000";
+export const DEFAULT_API_BASE_URL = "https://sol-vision.onrender.com";
 
 interface ScreenerAssetSummary {
   id: string;

@@ -10,6 +10,8 @@
   },
   "dependencies": {
     "@cvae/shared": "*",
+    "@xterm/xterm": "^6.0.0",
+    "ink-web": "^0.2.0",
     "lightweight-charts": "^4.2.1",
     "next": "^15.1.0",
     "react": "^19.0.0",
@@ -19,6 +21,7 @@
     "@types/node": "^22.10.2",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "ink": "6",
     "typescript": "^5.7.2"
   }
 }

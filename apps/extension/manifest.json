@@ -5,8 +5,9 @@
   "description": "Compact popup with live price charts, market caps, and CoinGecko-powered volatility catalysts for Solana, crypto, and RWAs.",
   "permissions": ["activeTab", "storage"],
   "host_permissions": [
-    "http://localhost:4000/*",
+    "https://sol-vision.onrender.com/*",
     "https://*.onrender.com/*",
+    "http://localhost:4000/*",
     "https://solvision-web.vercel.app/*",
     "https://www.coingecko.com/*",
     "https://dexscreener.com/*",

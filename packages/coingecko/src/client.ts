@@ -160,10 +160,10 @@ export class CoinGeckoClient {
       ),
       includeVolume
         ? this.request<CoinGeckoMarketChartResponse>(
-            COINGECKO_ENDPOINTS.COIN_MARKET_CHART(coinId),
-            { vs_currency: "usd", days },
-            ttl,
-          ).catch(() => null)
+          COINGECKO_ENDPOINTS.COIN_MARKET_CHART(coinId),
+          { vs_currency: "usd", days },
+          ttl,
+        ).catch(() => null)
         : Promise.resolve(null),
     ]);
 

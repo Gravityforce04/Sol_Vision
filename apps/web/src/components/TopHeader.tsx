@@ -22,7 +22,7 @@ const SCREENER_ITEMS: MegaItem[] = [
     title: "All Assets",
     description:
       "Full 30-asset universe sorted by Market Cap with real-time Z-scores and grounded catalysts.",
-    href: "/?tab=all",
+    href: "/screener?tab=all",
     icon: "▤",
     badge: "Default • MCap",
   },
@@ -30,14 +30,14 @@ const SCREENER_ITEMS: MegaItem[] = [
     title: "Solana Tokens",
     description:
       "20 Solana DeFi, LST, DePIN & meme assets tracked for on-chain volatility and epoch flows.",
-    href: "/?tab=solana_token",
+    href: "/screener?tab=solana_token",
     icon: "◎",
   },
   {
     title: "Tokenized RWAs",
     description:
       "Solana tokenized stocks, ETFs & gold (NVDAx, TSLAx, SPYx, PAXG, XAUT) with 3.5% shock alerts.",
-    href: "/?tab=tokenized_rwa",
+    href: "/screener?tab=tokenized_rwa",
     icon: "◆",
     badge: "Solana RWA",
   },
@@ -45,15 +45,15 @@ const SCREENER_ITEMS: MegaItem[] = [
     title: "My Assets",
     description:
       "Scan your connected Solana wallet's SPL balances via Helius RPC for active catalysts.",
-    href: "/?tab=wallet",
+    href: "/screener?tab=wallet",
     icon: "◉",
   },
 ];
 
 const SCREENER_SIDEBAR = [
-  { label: "Major Crypto L1s (BTC, ETH, ZEC)", href: "/?tab=major_crypto", icon: "◈" },
+  { label: "Major Crypto L1s (BTC, ETH, ZEC)", href: "/screener?tab=major_crypto", icon: "◈" },
   { label: "72h Forward Risk Radar", href: "/radar", icon: "◎" },
-  { label: "Shareable Story Cards (PNG)", href: "/embed/demo-event", icon: "⬚" },
+  { label: "Interactive API & MCP Docs", href: "/api-reference", icon: "⌘" },
 ];
 
 const NEWS_ITEMS: MegaItem[] = [
@@ -147,7 +147,7 @@ export function TopHeader() {
     const pubkey = await connectBrowserWallet();
     if (pubkey) {
       setWalletOpen(false);
-      router.push("/?tab=wallet");
+      router.push("/screener?tab=wallet");
     }
   };
 
@@ -156,7 +156,7 @@ export function TopHeader() {
     setManualAddress(manualInput);
     setManualInput("");
     setWalletOpen(false);
-    router.push("/?tab=wallet");
+    router.push("/screener?tab=wallet");
   };
 
   const activeItems = openMenu === "screener" ? SCREENER_ITEMS : NEWS_ITEMS;
@@ -224,8 +224,8 @@ export function TopHeader() {
             }}
           >
             <Link
-              href="/?tab=all"
-              className={`sphere-nav-item ${openMenu === "screener" || pathname === "/" ? "active" : ""}`}
+              href="/screener?tab=all"
+              className={`sphere-nav-item ${openMenu === "screener" || pathname === "/screener" ? "active" : ""}`}
               onMouseEnter={() => handleOpen("screener")}
               onClick={() => setOpenMenu(null)}
             >
@@ -249,6 +249,15 @@ export function TopHeader() {
               onMouseEnter={() => setOpenMenu(null)}
             >
               <span>Deep Dive</span>
+              <span className="sphere-nav-dot" />
+            </Link>
+
+            <Link
+              href="/api-reference"
+              className={`sphere-nav-item ${pathname === "/api-reference" ? "active" : ""}`}
+              onMouseEnter={() => setOpenMenu(null)}
+            >
+              <span>API Docs</span>
               <span className="sphere-nav-dot" />
             </Link>
           </nav>
@@ -341,7 +350,7 @@ export function TopHeader() {
                   </div>
                   <div style={{ display: "flex", gap: "8px" }}>
                     <Link
-                      href="/?tab=wallet"
+                      href="/screener?tab=wallet"
                       className="btn btn-primary"
                       style={{ flex: 1, justifyContent: "center", fontSize: "0.8rem" }}
                       onClick={() => setWalletOpen(false)}

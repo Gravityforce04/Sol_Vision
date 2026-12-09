@@ -30,22 +30,38 @@ body {
 }
 
 .app-main {
-  width: 100%;
-  max-width: 100%;
-  padding: clamp(12px, 2vw, 28px);
+  width: min(84%, 1440px);
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: clamp(14px, 2vw, 28px) clamp(12px, 1.5vw, 24px);
   flex: 1;
 }
 
 .app-header-inner {
-  width: 100%;
-  max-width: 100%;
-  padding: 8px clamp(12px, 2vw, 28px);
+  width: min(84%, 1440px);
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 8px clamp(12px, 1.5vw, 24px);
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
   gap: 12px 16px;
   position: relative;
+}
+
+@media (max-width: 1100px) {
+  .app-main,
+  .app-header-inner {
+    width: 92%;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-main,
+  .app-header-inner {
+    width: 100%;
+  }
 }
 
 .app-header-left {
@@ -401,5 +417,240 @@ a {
     left: 0;
     background: rgba(9, 13, 24, 0.96);
     z-index: 2;
+  }
+}
+
+/* ==========================================================================
+   SolVision Products Page (IDE-Tabbed Selected Work Layout)
+   ========================================================================== */
+.products-ide-frame {
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(11, 12, 16, 0.92);
+  backdrop-filter: blur(18px);
+  overflow: hidden;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
+}
+
+.products-tab-bar {
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(15, 17, 23, 0.95);
+  scrollbar-width: thin;
+}
+
+.products-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 20px;
+  background: transparent;
+  border: none;
+  border-right: 1px solid rgba(255, 255, 255, 0.07);
+  color: #8b93a5;
+  font-size: 0.84rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.products-tab-btn:hover {
+  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.products-tab-btn.active {
+  background: rgba(255, 255, 255, 0.045);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.products-tab-file {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+.products-tab-btn.active .products-tab-file {
+  color: #94a3b8;
+}
+
+.products-tab-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f97316;
+  box-shadow: 0 0 10px rgba(249, 115, 22, 0.8);
+  flex-shrink: 0;
+}
+
+.products-split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.35fr);
+  min-height: 540px;
+}
+
+.products-left-pane {
+  padding: 26px 26px 28px 20px;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.products-line-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 14px;
+  align-items: baseline;
+}
+
+.products-line-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.76rem;
+  color: #475569;
+  text-align: right;
+  user-select: none;
+}
+
+.products-right-pane {
+  padding: 22px 24px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: rgba(8, 9, 13, 0.65);
+}
+
+.products-preview-stage {
+  position: relative;
+  flex: 1;
+  min-height: 410px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: radial-gradient(circle at 70% 30%, rgba(249, 115, 22, 0.06), transparent 52%),
+    radial-gradient(circle at 20% 80%, rgba(59, 130, 246, 0.07), transparent 50%),
+    #0b0c10;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.cli-window {
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: #07080c;
+  overflow: hidden;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.cli-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
+
+.cli-body {
+  padding: 13px 14px;
+  font-size: 0.76rem;
+  line-height: 1.55;
+  color: #e2e8f0;
+  min-height: 220px;
+  max-height: 300px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.cli-cursor {
+  display: inline-block;
+  width: 7px;
+  height: 13px;
+  background: #f97316;
+  margin-left: 2px;
+  vertical-align: -2px;
+  animation: svBlink 0.9s steps(1) infinite;
+}
+
+.products-paused,
+.products-paused * {
+  animation-play-state: paused !important;
+}
+
+@keyframes svBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@keyframes svTravel {
+  0% { transform: translateX(0); opacity: 0.25; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateX(132px); opacity: 0.25; }
+}
+
+@keyframes svDrawLine {
+  0% { stroke-dashoffset: 620; }
+  55% { stroke-dashoffset: 0; }
+  85% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: 620; }
+}
+
+@keyframes svFloatSoft {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes svPulseRing {
+  0% { transform: scale(0.95); opacity: 0.85; }
+  50% { transform: scale(1.18); opacity: 0.35; }
+  100% { transform: scale(0.95); opacity: 0.85; }
+}
+
+@media (max-width: 980px) {
+  .products-split {
+    grid-template-columns: 1fr;
+  }
+  .products-left-pane {
+    border-right: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .products-preview-stage {
+    min-height: 320px;
+  }
+}
+
+/* ==========================================================================
+   CoinGecko-Style 3-Column Interactive API & MCP Reference
+   ========================================================================== */
+.api-ref-layout {
+  display: grid;
+  grid-template-columns: 225px minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 1180px) {
+  .api-ref-layout {
+    grid-template-columns: 205px minmax(0, 1fr);
+  }
+  .api-ref-layout > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 780px) {
+  .api-ref-layout {
+    grid-template-columns: 1fr;
   }
 }

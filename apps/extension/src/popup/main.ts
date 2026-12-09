@@ -1,5 +1,5 @@
 const WEB_APP_URL = "https://solvision-web.vercel.app";
-const DEFAULT_API_BASE = "http://localhost:4000";
+const DEFAULT_API_BASE = "https://sol-vision.onrender.com";
 
 interface PopupAsset {
   id: string;
