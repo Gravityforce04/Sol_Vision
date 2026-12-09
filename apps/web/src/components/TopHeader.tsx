@@ -7,7 +7,7 @@ import TechText from "./TechText";
 import { CoinGeckoAttribution } from "./CoinGeckoAttribution";
 import { useSolanaWallet } from "./WalletContext";
 
-type MenuKey = "screener" | "news" | null;
+type MenuKey = "product" | "screener" | "news" | null;
 
 interface MegaItem {
   title: string;
@@ -16,6 +16,47 @@ interface MegaItem {
   icon: string;
   badge?: string;
 }
+
+const PRODUCT_ITEMS: MegaItem[] = [
+  {
+    title: "Web App",
+    description:
+      "Full-spectrum volatility screener, News Hub, TradingView charts & 90-day DNA dashboard.",
+    href: "/?product=web#products",
+    icon: "▣",
+    badge: "dashboard.tsx",
+  },
+  {
+    title: "Chrome Extension",
+    description:
+      "Compact 400px MV3 popup with live per-asset price charts and floating cashtag overlays.",
+    href: "/?product=extension#products",
+    icon: "◫",
+    badge: "popup.tsx",
+  },
+  {
+    title: "REST API",
+    description:
+      "Sub-second Hono JSON endpoints for volatility stats, catalysts, DNA & Solana wallets.",
+    href: "/?product=api#products",
+    icon: "⌘",
+    badge: "screener.sh",
+  },
+  {
+    title: "MCP Server",
+    description:
+      "Native Model Context Protocol stdio server exposing 4 live attribution tools for AI agents.",
+    href: "/?product=mcp#products",
+    icon: "◈",
+    badge: "solvision.mcp.ts",
+  },
+];
+
+const PRODUCT_SIDEBAR = [
+  { label: "Interactive API Reference", href: "/api-reference?mode=api", icon: "⌘" },
+  { label: "MCP Agent Prompt Playground", href: "/api-reference?mode=mcp", icon: "◈" },
+  { label: "Launch Live Screener", href: "/screener?tab=all", icon: "▤" },
+];
 
 const SCREENER_ITEMS: MegaItem[] = [
   {
@@ -53,7 +94,7 @@ const SCREENER_ITEMS: MegaItem[] = [
 const SCREENER_SIDEBAR = [
   { label: "Major Crypto L1s (BTC, ETH, ZEC)", href: "/screener?tab=major_crypto", icon: "◈" },
   { label: "72h Forward Risk Radar", href: "/radar", icon: "◎" },
-  { label: "Interactive API & MCP Docs", href: "/api-reference", icon: "⌘" },
+  { label: "API Reference", href: "/api-reference", icon: "⌘" },
 ];
 
 const NEWS_ITEMS: MegaItem[] = [
@@ -159,10 +200,30 @@ export function TopHeader() {
     router.push("/screener?tab=wallet");
   };
 
-  const activeItems = openMenu === "screener" ? SCREENER_ITEMS : NEWS_ITEMS;
-  const activeSidebar = openMenu === "screener" ? SCREENER_SIDEBAR : NEWS_SIDEBAR;
-  const leftHeading = openMenu === "screener" ? "Screener Views" : "News by Narrative Theme";
-  const rightHeading = openMenu === "screener" ? "More Tools" : "Filter by Catalyst Type";
+  const activeItems =
+    openMenu === "product"
+      ? PRODUCT_ITEMS
+      : openMenu === "screener"
+        ? SCREENER_ITEMS
+        : NEWS_ITEMS;
+  const activeSidebar =
+    openMenu === "product"
+      ? PRODUCT_SIDEBAR
+      : openMenu === "screener"
+        ? SCREENER_SIDEBAR
+        : NEWS_SIDEBAR;
+  const leftHeading =
+    openMenu === "product"
+      ? "SolVision Products"
+      : openMenu === "screener"
+        ? "Screener Views"
+        : "News by Narrative Theme";
+  const rightHeading =
+    openMenu === "product"
+      ? "Try It Live"
+      : openMenu === "screener"
+        ? "More Tools"
+        : "Filter by Catalyst Type";
 
   return (
     <header
@@ -224,6 +285,16 @@ export function TopHeader() {
             }}
           >
             <Link
+              href="/#products"
+              className={`sphere-nav-item ${openMenu === "product" || pathname === "/" || pathname === "/products" ? "active" : ""}`}
+              onMouseEnter={() => handleOpen("product")}
+              onClick={() => setOpenMenu(null)}
+            >
+              <span>Product</span>
+              <span className="sphere-nav-dot" />
+            </Link>
+
+            <Link
               href="/screener?tab=all"
               className={`sphere-nav-item ${openMenu === "screener" || pathname === "/screener" ? "active" : ""}`}
               onMouseEnter={() => handleOpen("screener")}
@@ -257,7 +328,7 @@ export function TopHeader() {
               className={`sphere-nav-item ${pathname === "/api-reference" ? "active" : ""}`}
               onMouseEnter={() => setOpenMenu(null)}
             >
-              <span>API Docs</span>
+              <span>API Reference</span>
               <span className="sphere-nav-dot" />
             </Link>
           </nav>

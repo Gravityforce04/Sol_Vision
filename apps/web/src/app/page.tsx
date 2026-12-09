@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { ProductsClient } from "../components/ProductsClient";
 
@@ -163,7 +164,9 @@ export default function HomePage() {
       </section>
 
       {/* Main 4-Product IDE Showcase */}
-      <ProductsClient />
+      <Suspense fallback={<div className="panel" style={{ minHeight: "520px" }} />}>
+        <ProductsClient />
+      </Suspense>
 
       {/* Editorial Pull Quote (Sphere / Inflight style) */}
       <section

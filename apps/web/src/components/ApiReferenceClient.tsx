@@ -1127,7 +1127,7 @@ export function ApiReferenceClient() {
                   style={{ padding: "3px 9px", fontSize: "0.72rem" }}
                   onClick={() => setOutputView("ink")}
                 >
-                  ink-web CLI
+                  Result
                 </button>
                 <button
                   type="button"

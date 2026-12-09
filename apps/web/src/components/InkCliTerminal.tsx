@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Box, Text } from "ink";
 import { InkTerminalBox } from "ink-web";
 import "ink-web/css";
@@ -45,11 +45,46 @@ export default function InkCliTerminal({
   error,
   outputLines,
 }: InkCliTerminalProps) {
-  const visibleLines = outputLines.slice(0, 18);
-  const truncatedCount = Math.max(0, outputLines.length - visibleLines.length);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [colsEstimate, setColsEstimate] = useState(72);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const updateCols = () => {
+      const w = el.clientWidth || 520;
+      setColsEstimate(Math.max(34, Math.floor((w - 28) / 7.5)));
+    };
+    updateCols();
+    const ro = new ResizeObserver(updateCols);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Dynamically expand terminal rows to display the full result without inner scrolling
+  const dynamicRows = useMemo(() => {
+    const cmdRows = Math.max(1, Math.ceil((command.length + 6) / colsEstimate));
+    if (loading || error || outputLines.length === 0) {
+      return Math.max(8, cmdRows + 5);
+    }
+    let bodyRows = 0;
+    for (const line of outputLines) {
+      bodyRows += Math.max(1, Math.ceil(Math.max(1, line.length) / colsEstimate));
+    }
+    // Prompt + blank + status + blank + full body + 2 rows bottom breathing room
+    // Capped at 450 rows to stay safely below browser GPU canvas limits on huge arrays
+    return Math.min(450, Math.max(10, cmdRows + 4 + bodyRows + 2));
+  }, [command, colsEstimate, loading, error, outputLines]);
+
+  const displayedLines = useMemo(() => {
+    if (outputLines.length <= 420) return outputLines;
+    return outputLines.slice(0, 420);
+  }, [outputLines]);
+  const hiddenCount = Math.max(0, outputLines.length - displayedLines.length);
 
   return (
     <div
+      ref={containerRef}
       style={{
         borderRadius: "10px",
         overflow: "hidden",
@@ -58,8 +93,10 @@ export default function InkCliTerminal({
       }}
     >
       <InkTerminalBox
+        key={`ink-rows-${dynamicRows}`}
         focus={false}
-        rows={20}
+        rows={dynamicRows}
+        loading={false}
         padding={10}
         termOptions={{
           fontSize: 12,
@@ -75,7 +112,7 @@ export default function InkCliTerminal({
             <Text color="yellow" bold>
               {mode === "mcp" ? "mcp>" : "$"}
             </Text>
-            <Text color="white">{command.slice(0, 82)}</Text>
+            <Text color="white">{command}</Text>
           </Box>
 
           {loading ? (
@@ -91,7 +128,7 @@ export default function InkCliTerminal({
           ) : error ? (
             <Box flexDirection="column" marginTop={1}>
               <Text color="red" bold>
-                ERR · {error.slice(0, 120)}
+                ERR · {error}
               </Text>
             </Box>
           ) : outputLines.length === 0 ? (
@@ -99,7 +136,7 @@ export default function InkCliTerminal({
               <Text dimColor>
                 Ready. Enter parameters or a prompt and click &quot;Try It!&quot; to run live.
               </Text>
-              <Text dimColor>Powered by ink-web + CoinGecko Pro API.</Text>
+              <Text dimColor>Data powered by CoinGecko API.</Text>
             </Box>
           ) : (
             <Box flexDirection="column" marginTop={1}>
@@ -113,14 +150,14 @@ export default function InkCliTerminal({
                 <Text dimColor>Data powered by CoinGecko API</Text>
               </Box>
               <Box flexDirection="column" marginTop={1}>
-                {visibleLines.map((line, idx) => (
+                {displayedLines.map((line, idx) => (
                   <Text key={idx} color="greenBright">
-                    {line.slice(0, 96)}
+                    {line}
                   </Text>
                 ))}
-                {truncatedCount > 0 && (
+                {hiddenCount > 0 && (
                   <Text dimColor>
-                    ... +{truncatedCount} more lines (switch to Raw JSON tab to copy full payload)
+                    ... +{hiddenCount} additional lines (switch to Raw JSON to copy complete payload)
                   </Text>
                 )}
               </Box>

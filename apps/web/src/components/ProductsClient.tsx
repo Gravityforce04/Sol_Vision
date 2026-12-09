@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 
 type ProductId = "web" | "extension" | "api" | "mcp";
 
@@ -84,7 +85,7 @@ const PRODUCTS: ProductSpec[] = [
       "Query real-time 1h–Max volatility statistics, deduplicated catalysts, 72h Risk Radar, and Helius wallet exposure via clean JSON endpoints protected by multi-tier caching and IP rate limits.",
     typeLabel: "REST API Service",
     stackLabel: "Hono, Node 22 SQLite, CoinGecko Pro, Gemini 3.5 Flash Lite",
-    ctaLabel: "Try Live in API Docs",
+    ctaLabel: "Try Live in API Reference",
     ctaHref: "/api-reference?mode=api",
     secondaryLabel: "Inspect /health ↗",
     secondaryHref: "https://sol-vision.onrender.com/health",
@@ -686,10 +687,18 @@ function AnimatedStageFallback({ productId }: { productId: ProductId }) {
 }
 
 export function ProductsClient() {
+  const searchParams = useSearchParams();
   const [activeId, setActiveId] = useState<ProductId>("web");
   const [paused, setPaused] = useState(false);
   const [failedVideos, setFailedVideos] = useState<Record<string, boolean>>({});
   const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    const param = searchParams.get("product");
+    if (param === "web" || param === "extension" || param === "api" || param === "mcp") {
+      setActiveId(param);
+    }
+  }, [searchParams]);
 
   const product = PRODUCTS.find((p) => p.id === activeId) ?? PRODUCTS[0]!;
   const useVideo = !failedVideos[product.id];
@@ -705,7 +714,7 @@ export function ProductsClient() {
   }, [paused, activeId, useVideo]);
 
   return (
-    <div style={{ display: "grid", gap: "24px", paddingBottom: "28px" }}>
+    <div id="products" style={{ display: "grid", gap: "24px", paddingBottom: "28px", scrollMarginTop: "88px" }}>
       {/* Reference-matched Section Header ("Selected work.") */}
       <section
         style={{
