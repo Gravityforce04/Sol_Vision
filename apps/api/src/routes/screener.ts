@@ -7,6 +7,11 @@ import type { OhlcvCandle, VolatilityWindow } from "@cvae/shared";
 import { isAuthorizedSyncRequest } from "../middleware/security.js";
 import { getAppContext } from "../services/context.js";
 import { getVolatilityPoller, type PollRunSummary } from "../services/poller.js";
+import {
+  buildAssetVolatilityProfile,
+  DERIVED_REDISTRIBUTION_NOTICE,
+  enrichCandlesWithAnalytics,
+} from "../utils/analytics-enrichment.js";
 
 export const screenerRoutes = new Hono();
 
@@ -67,14 +72,21 @@ screenerRoutes.get("/", async (c) => {
     }
   }
 
-  const rows = filtered.map((asset) => ({
-    ...asset,
-    market: snapByAsset.get(asset.id) ?? null,
-    latestAttribution: latestAttrByAsset.get(asset.id) ?? null,
-  }));
+  const rows = filtered.map((asset) => {
+    const market = snapByAsset.get(asset.id) ?? null;
+    const latestAttribution = latestAttrByAsset.get(asset.id) ?? null;
+    return {
+      ...asset,
+      market,
+      latestAttribution,
+      volatilityProfile: buildAssetVolatilityProfile(market, latestAttribution),
+    };
+  });
 
   return c.json({
     attribution: "Data powered by CoinGecko API",
+    analyticsScope: "derived_volatility_analytics",
+    redistributionNotice: DERIVED_REDISTRIBUTION_NOTICE,
     lastSyncedAt: poller.lastSyncedAt,
     count: rows.length,
     assets: rows,
@@ -202,13 +214,24 @@ screenerRoutes.get("/:assetId/volatility", async (c) => {
   const anomalies = deduplicateAttributedAnomalies(
     await ctx.repo.listAttributedAnomaliesByAsset(assetId, 120),
   );
+  const benchCandles =
+    asset.benchmarkId !== asset.id
+      ? await ctx.repo
+          .getOhlcvCandles(asset.benchmarkId, window, candles.length)
+          .catch(() => [])
+      : [];
+  const enrichedCandles = enrichCandlesWithAnalytics(candles, anomalies, {
+    benchmarkCandles: benchCandles,
+  });
 
   return c.json({
     asset,
     window,
     attribution: "Data powered by CoinGecko API",
+    analyticsScope: "derived_volatility_analytics",
+    redistributionNotice: DERIVED_REDISTRIBUTION_NOTICE,
     stats,
-    candles,
+    candles: enrichedCandles,
     anomalies,
   });
 });

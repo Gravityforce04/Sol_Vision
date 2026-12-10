@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import type {
   CrossAssetDecouplingEvent,
   NewsWithTokenImpact,
@@ -56,7 +56,10 @@ function ZScorePill({ z }: { z?: number }) {
   );
 }
 
+const BASE58_MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
 export function ScreenerClient() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const {
     walletAddress,
@@ -70,6 +73,8 @@ export function ScreenerClient() {
   const [tab, setTab] = useState<TabKey>("all");
   const [sortCol, setSortCol] = useState<SortColumn>("mcap");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
+  const [mintInput, setMintInput] = useState("");
+  const [mintError, setMintError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
   // Sync ?tab= query param from TopHeader dropdown / direct Screener click
@@ -406,16 +411,79 @@ export function ScreenerClient() {
         </div>
 
         {tab !== "wallet" && (
-          <input
-            type="text"
-            className="input"
-            placeholder="Filter by ticker, name, sector..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            style={{ width: "260px" }}
-          />
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+            <input
+              type="text"
+              className="input"
+              placeholder="Filter 30 curated assets..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => {
+                const candidate = search.trim();
+                if (e.key === "Enter" && BASE58_MINT_RE.test(candidate)) {
+                  router.push(`/assets/${encodeURIComponent(candidate)}?mode=onchain`);
+                }
+              }}
+              style={{ width: "210px" }}
+            />
+            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+              <input
+                type="text"
+                className="input"
+                placeholder="Paste any Solana Mint Address..."
+                value={mintInput}
+                onChange={(e) => {
+                  setMintInput(e.target.value);
+                  if (mintError) setMintError(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    const candidate = mintInput.trim();
+                    if (!BASE58_MINT_RE.test(candidate)) {
+                      setMintError("Enter a valid Base58 Solana mint (32–44 chars).");
+                      return;
+                    }
+                    setMintError(null);
+                    router.push(`/assets/${encodeURIComponent(candidate)}?mode=onchain`);
+                  }
+                }}
+                style={{ width: "245px" }}
+              />
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ whiteSpace: "nowrap", fontSize: "0.8rem", padding: "7px 12px" }}
+                onClick={() => {
+                  const candidate = mintInput.trim();
+                  if (!BASE58_MINT_RE.test(candidate)) {
+                    setMintError("Enter a valid Base58 Solana mint (32–44 chars).");
+                    return;
+                  }
+                  setMintError(null);
+                  router.push(`/assets/${encodeURIComponent(candidate)}?mode=onchain`);
+                }}
+              >
+                Analyze Mint →
+              </button>
+            </div>
+          </div>
         )}
       </section>
+
+      {mintError && (
+        <div
+          className="panel"
+          style={{
+            padding: "9px 14px",
+            borderColor: "#7f1d1d",
+            background: "rgba(28, 13, 18, 0.88)",
+            color: "#fecaca",
+            fontSize: "0.82rem",
+          }}
+        >
+          {mintError}
+        </div>
+      )}
 
       {/* Tab Content: My Solana Wallet Scanner OR Screener Table */}
       {tab === "wallet" ? (

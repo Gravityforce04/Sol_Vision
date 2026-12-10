@@ -208,6 +208,129 @@ export class CoinGeckoClient {
   }
 
   /**
+   * On-demand lookup for any Solana SPL mint address via CoinGecko Onchain API
+   * (`/onchain/networks/solana/tokens/{mint}?include=top_pools`). Cached 10 minutes.
+   */
+  async getSolanaOnchainToken(mint: string): Promise<{
+    mint: string;
+    name: string;
+    symbol: string;
+    priceUsd: number;
+    fdvUsd?: number;
+    marketCapUsd?: number;
+    volume24hUsd: number;
+    priceChange24hPct?: number;
+    topPoolAddress: string | null;
+    topPoolName: string | null;
+    imageUrl?: string;
+  }> {
+    const raw = await this.request<{
+      data?: {
+        id?: string;
+        attributes?: {
+          address?: string;
+          name?: string;
+          symbol?: string;
+          image_url?: string;
+          price_usd?: string | number | null;
+          fdv_usd?: string | number | null;
+          market_cap_usd?: string | number | null;
+          volume_usd?: { h24?: string | number | null };
+        };
+        relationships?: {
+          top_pools?: { data?: Array<{ id?: string; type?: string }> };
+        };
+      };
+      included?: Array<{
+        id?: string;
+        type?: string;
+        attributes?: {
+          address?: string;
+          name?: string;
+          price_change_percentage?: { h24?: string | number | null };
+          volume_usd?: { h24?: string | number | null };
+        };
+      }>;
+    }>(
+      COINGECKO_ENDPOINTS.ONCHAIN_TOKEN_INFO("solana", mint),
+      { include: "top_pools" },
+      10 * 60_000,
+    );
+
+    const attrs = raw.data?.attributes;
+    if (!attrs) {
+      throw new Error(`Solana token not found on CoinGecko Onchain API: ${mint}`);
+    }
+
+    const topPoolRelId = raw.data?.relationships?.top_pools?.data?.[0]?.id ?? null;
+    const includedPool = raw.included?.find((p) => p.id === topPoolRelId) ?? raw.included?.[0];
+    const rawPoolAddr =
+      includedPool?.attributes?.address ??
+      (topPoolRelId ? topPoolRelId.replace(/^solana_/, "") : null);
+
+    const num = (v: unknown): number | undefined => {
+      if (v === null || v === undefined || v === "") return undefined;
+      const n = Number(v);
+      return Number.isFinite(n) ? n : undefined;
+    };
+
+    const poolChange24h = num(includedPool?.attributes?.price_change_percentage?.h24);
+    const vol24h =
+      num(attrs.volume_usd?.h24) ??
+      num(includedPool?.attributes?.volume_usd?.h24) ??
+      0;
+
+    return {
+      mint: attrs.address ?? mint,
+      name: attrs.name ?? mint.slice(0, 8),
+      symbol: (attrs.symbol ?? "TOKEN").toUpperCase(),
+      priceUsd: num(attrs.price_usd) ?? 0,
+      fdvUsd: num(attrs.fdv_usd),
+      marketCapUsd: num(attrs.market_cap_usd) ?? num(attrs.fdv_usd),
+      volume24hUsd: vol24h,
+      priceChange24hPct: poolChange24h,
+      topPoolAddress: rawPoolAddr,
+      topPoolName: includedPool?.attributes?.name ?? null,
+      imageUrl: attrs.image_url,
+    };
+  }
+
+  /**
+   * Fetch on-chain DEX pool OHLCV candles from CoinGecko Onchain API
+   * (`/onchain/networks/solana/pools/{pool}/ohlcv/{timeframe}`). Cached 10 minutes.
+   */
+  async getSolanaPoolOhlcv(
+    poolAddress: string,
+    timeframe: "hour" | "day" = "hour",
+    limit = 48,
+  ): Promise<OhlcvCandle[]> {
+    const raw = await this.request<{
+      data?: {
+        attributes?: {
+          ohlcv_list?: Array<[number, number, number, number, number, number]>;
+        };
+      };
+    }>(
+      COINGECKO_ENDPOINTS.ONCHAIN_POOL_OHLCV("solana", poolAddress, timeframe),
+      { aggregate: 1, limit },
+      10 * 60_000,
+    );
+
+    const list = raw.data?.attributes?.ohlcv_list ?? [];
+    return list
+      .map(([tsSec, open, high, low, close, volume]) => ({
+        timestamp: tsSec > 1e12 ? tsSec : tsSec * 1000,
+        open: Number(open),
+        high: Number(high),
+        low: Number(low),
+        close: Number(close),
+        volume: Number(volume),
+      }))
+      .filter((c) => Number.isFinite(c.close) && c.close > 0)
+      .sort((a, b) => a.timestamp - b.timestamp);
+  }
+
+  /**
    * Fetch public treasury holdings for institutional flow context.
    */
   async getPublicTreasury(coinId: "bitcoin" | "ethereum"): Promise<unknown> {

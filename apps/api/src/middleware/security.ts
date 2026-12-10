@@ -15,12 +15,17 @@ function getClientIp(c: Context): string {
 }
 
 /**
- * In-memory per-IP rate limiter (default 90 req/min via RATE_LIMIT_RPM)
+ * In-memory per-IP rate limiter (default 90 req/min via RATE_LIMIT_RPM, or custom limit per route)
  * with periodic bucket pruning to prevent memory growth under public traffic.
  */
-export function createIpRateLimiter(): MiddlewareHandler {
+export function createIpRateLimiter(options?: {
+  limit?: number;
+  bucketPrefix?: string;
+}): MiddlewareHandler {
   return async (c, next) => {
-    const limit = Math.max(10, Number(process.env.RATE_LIMIT_RPM ?? 90));
+    const limit =
+      options?.limit ?? Math.max(10, Number(process.env.RATE_LIMIT_RPM ?? 90));
+    const prefix = options?.bucketPrefix ?? "global";
     const now = Date.now();
 
     // Prune expired buckets every 2 minutes
@@ -31,7 +36,7 @@ export function createIpRateLimiter(): MiddlewareHandler {
       }
     }
 
-    const ip = getClientIp(c);
+    const ip = `${prefix}:${getClientIp(c)}`;
     const existing = buckets.get(ip);
     if (!existing || existing.resetAt <= now) {
       buckets.set(ip, { count: 1, resetAt: now + 60_000 });
@@ -40,7 +45,7 @@ export function createIpRateLimiter(): MiddlewareHandler {
       c.header("Retry-After", String(retrySec));
       return c.json(
         {
-          error: "Rate limit exceeded. Please wait before retrying.",
+          error: `Rate limit exceeded (${limit} req/min). Please wait before retrying.`,
           retryAfterSeconds: retrySec,
         },
         429,

@@ -129,6 +129,30 @@ const ENDPOINTS: EndpointSpec[] = [
       `${base}/api/v1/screener/${encodeURIComponent(v.assetId || "solana")}/volatility?window=${encodeURIComponent(v.window || "24h")}`,
   },
   {
+    id: "api-analyze-solana",
+    section: "api",
+    method: "GET",
+    title: "Long-Tail Solana Mint Analysis",
+    pathOrTool: "/api/v1/analyze/solana/{mint}",
+    summary: "On-demand 10m SWR volatility + catalyst scan for ANY Solana SPL mint address.",
+    description:
+      "Queries CoinGecko Onchain API for any arbitrary Solana SPL mint address (beyond the 30 curated assets), computes rolling 1h Z-scores and enriched per-candle derived metrics, and invokes Gemini only when |Z| > 2.5 (strict 10 RPM per-IP limit).",
+    params: [
+      {
+        name: "mint",
+        label: "mint",
+        location: "path",
+        type: "string",
+        required: true,
+        defaultValue: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+        placeholder: "Base58 Solana SPL mint address...",
+        description: "Any valid Solana SPL mint address (e.g. JUP, BONK, WIF, or new long-tail tokens).",
+      },
+    ],
+    buildUrl: (base, v) =>
+      `${base}/api/v1/analyze/solana/${encodeURIComponent((v.mint || "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN").trim())}`,
+  },
+  {
     id: "api-news",
     section: "api",
     method: "GET",
@@ -639,9 +663,14 @@ export function ApiReferenceClient() {
           <h1 style={{ fontSize: "clamp(1.65rem, 3vw, 2.3rem)", fontWeight: 700, color: "#fff" }}>
             SolVision API &amp; MCP Reference
           </h1>
-          <p style={{ color: "var(--muted)", fontSize: "0.9rem", maxWidth: "740px", marginTop: "4px" }}>
+          <p style={{ color: "var(--muted)", fontSize: "0.9rem", maxWidth: "780px", marginTop: "4px" }}>
             Test live CoinGecko-powered volatility endpoints and Model Context Protocol (MCP)
-            agent prompts directly in the browser with an embedded <code>ink-web</code> CLI console.
+            agent prompts directly in the browser. All endpoints return{" "}
+            <strong>derived volatility analytics</strong> (<code>z_score</code>,{" "}
+            <code>realized_vol</code>, <code>beta_residual</code>, <code>is_anomaly</code>,{" "}
+            <code>attributed_catalyst_id</code>) with header{" "}
+            <code>X-Data-Source: Derived analytics powered by CoinGecko API</code> — never raw
+            market data redistribution.
           </p>
         </div>
 

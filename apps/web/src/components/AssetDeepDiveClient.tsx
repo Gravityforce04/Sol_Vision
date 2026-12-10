@@ -17,9 +17,12 @@ import {
   formatPct,
   formatUsd,
   type AssetVolatilityResponse,
+  type OnchainSolanaAnalysisResponse,
   type ScreenerAssetRow,
   type ScreenerResponse,
 } from "../lib/api-client";
+
+const BASE58_MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 const WINDOWS: Array<{ key: VolatilityWindow; label: string }> = [
   { key: "1h", label: "1h" },
@@ -32,10 +35,19 @@ const WINDOWS: Array<{ key: VolatilityWindow; label: string }> = [
   { key: "max", label: "Max" },
 ];
 
-export function AssetDeepDiveClient({ assetId }: { assetId: string }) {
+export function AssetDeepDiveClient({
+  assetId,
+  mode,
+}: {
+  assetId: string;
+  mode?: string;
+}) {
   const router = useRouter();
+  const isOnchainMode = mode === "onchain" || BASE58_MINT_RE.test(assetId);
   const [windowLabel, setWindowLabel] = useState<VolatilityWindow>("3m");
   const [volData, setVolData] = useState<AssetVolatilityResponse | null>(null);
+  const [onchainData, setOnchainData] =
+    useState<OnchainSolanaAnalysisResponse | null>(null);
   const [dna, setDna] = useState<VolatilityDnaProfile | null>(null);
   const [allAssets, setAllAssets] = useState<ScreenerAssetRow[]>([]);
   const [tokenQuery, setTokenQuery] = useState("");
@@ -69,32 +81,57 @@ export function AssetDeepDiveClient({ assetId }: { assetId: string }) {
   const jumpToAsset = (id: string) => {
     setTokenQuery("");
     setSearchFocused(false);
-    router.push(`/assets/${encodeURIComponent(id)}`);
+    const trimmed = id.trim();
+    if (BASE58_MINT_RE.test(trimmed)) {
+      router.push(`/assets/${encodeURIComponent(trimmed)}?mode=onchain`);
+    } else {
+      router.push(`/assets/${encodeURIComponent(trimmed)}`);
+    }
   };
 
   const loadAsset = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [vol, dnaRes] = await Promise.all([
-        fetchApi<AssetVolatilityResponse>(
-          `/api/v1/screener/${encodeURIComponent(assetId)}/volatility?window=${windowLabel}`,
-        ),
-        fetchApi<VolatilityDnaProfile>(
-          `/api/v1/attributions/${encodeURIComponent(assetId)}/dna?days=90`,
-        ).catch(() => null),
-      ]);
-      setVolData(vol);
-      setDna(dnaRes);
-      if (vol.anomalies.length > 0) {
-        setSelectedEventId((prev) => prev ?? vol.anomalies[0]!.anomaly.id);
+      if (isOnchainMode) {
+        const res = await fetchApi<OnchainSolanaAnalysisResponse>(
+          `/api/v1/analyze/solana/${encodeURIComponent(assetId)}`,
+        );
+        setOnchainData(res);
+        setVolData({
+          asset: res.asset,
+          window: "1h",
+          attribution: res.attribution,
+          stats: res.stats,
+          candles: res.candles,
+          anomalies: res.anomalies,
+        });
+        setDna(null);
+        if (res.anomalies.length > 0) {
+          setSelectedEventId(res.anomalies[0]!.anomaly.id);
+        }
+      } else {
+        setOnchainData(null);
+        const [vol, dnaRes] = await Promise.all([
+          fetchApi<AssetVolatilityResponse>(
+            `/api/v1/screener/${encodeURIComponent(assetId)}/volatility?window=${windowLabel}`,
+          ),
+          fetchApi<VolatilityDnaProfile>(
+            `/api/v1/attributions/${encodeURIComponent(assetId)}/dna?days=90`,
+          ).catch(() => null),
+        ]);
+        setVolData(vol);
+        setDna(dnaRes);
+        if (vol.anomalies.length > 0) {
+          setSelectedEventId((prev) => prev ?? vol.anomalies[0]!.anomaly.id);
+        }
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load asset data");
     } finally {
       setLoading(false);
     }
-  }, [assetId, windowLabel]);
+  }, [assetId, windowLabel, isOnchainMode]);
 
   useEffect(() => {
     void loadAsset();
@@ -118,12 +155,12 @@ export function AssetDeepDiveClient({ assetId }: { assetId: string }) {
       >
         <div>
           <div style={{ fontSize: "0.82rem", color: "var(--muted)", marginBottom: "4px" }}>
-            <Link href="/" style={{ color: "#60a5fa" }}>
+            <Link href="/screener" style={{ color: "#60a5fa" }}>
               ← Back to Screener
             </Link>
           </div>
           <h1 style={{ fontSize: "1.7rem", fontWeight: 700 }}>
-            {volData?.asset.symbol ?? assetId.toUpperCase()}{" "}
+            {volData?.asset.symbol ?? (isOnchainMode ? `${assetId.slice(0, 6)}…` : assetId.toUpperCase())}{" "}
             <span style={{ fontWeight: 400, color: "var(--muted)", fontSize: "1.05rem" }}>
               {volData?.asset.name ?? ""}
             </span>
@@ -135,22 +172,27 @@ export function AssetDeepDiveClient({ assetId }: { assetId: string }) {
         </div>
 
         <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
-          {/* Deep Dive Token Search Bar */}
+          {/* Deep Dive Token Search Bar (also accepts any Solana Mint Address) */}
           <div style={{ position: "relative" }}>
             <input
               type="text"
               className="input"
-              placeholder="Search token (SOL, BTC, NVDAx, ZEC)..."
+              placeholder="Search token or paste Solana mint..."
               value={tokenQuery}
               onFocus={() => setSearchFocused(true)}
               onBlur={() => setTimeout(() => setSearchFocused(false), 160)}
               onChange={(e) => setTokenQuery(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && searchMatches[0]) {
-                  jumpToAsset(searchMatches[0].id);
+                if (e.key === "Enter") {
+                  const trimmed = tokenQuery.trim();
+                  if (BASE58_MINT_RE.test(trimmed)) {
+                    jumpToAsset(trimmed);
+                  } else if (searchMatches[0]) {
+                    jumpToAsset(searchMatches[0].id);
+                  }
                 }
               }}
-              style={{ width: "250px", padding: "7px 12px", fontSize: "0.84rem" }}
+              style={{ width: "260px", padding: "7px 12px", fontSize: "0.84rem" }}
             />
             {searchFocused && searchMatches.length > 0 && (
               <div
@@ -206,19 +248,137 @@ export function AssetDeepDiveClient({ assetId }: { assetId: string }) {
             )}
           </div>
 
-          {WINDOWS.map((w) => (
-            <button
-              key={w.key}
-              type="button"
-              className={`tab ${windowLabel === w.key ? "active" : ""}`}
-              onClick={() => setWindowLabel(w.key)}
+          {!isOnchainMode &&
+            WINDOWS.map((w) => (
+              <button
+                key={w.key}
+                type="button"
+                className={`tab ${windowLabel === w.key ? "active" : ""}`}
+                onClick={() => setWindowLabel(w.key)}
+              >
+                {w.label}
+              </button>
+            ))}
+          {isOnchainMode && (
+            <span
+              className="badge"
+              style={{
+                background: "rgba(59, 130, 246, 0.16)",
+                border: "1px solid rgba(96, 165, 250, 0.45)",
+                color: "#bfdbfe",
+              }}
             >
-              {w.label}
-            </button>
-          ))}
+              On-Chain 1h Pool • 10m SWR
+            </span>
+          )}
           <CoinGeckoAttribution compact />
         </div>
       </div>
+
+      {/* Long-Tail On-Chain Solana Summary Banner */}
+      {isOnchainMode && onchainData && (
+        <section
+          className="panel"
+          style={{
+            display: "grid",
+            gap: "12px",
+            borderColor:
+              onchainData.regime === "HIGH_VOL"
+                ? "rgba(239, 68, 68, 0.45)"
+                : onchainData.regime === "ELEVATED"
+                  ? "rgba(245, 158, 11, 0.45)"
+                  : "rgba(59, 130, 246, 0.35)",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "10px",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+              <span
+                className="badge"
+                style={{
+                  background:
+                    onchainData.regime === "HIGH_VOL"
+                      ? "rgba(239, 68, 68, 0.2)"
+                      : onchainData.regime === "ELEVATED"
+                        ? "rgba(245, 158, 11, 0.2)"
+                        : "rgba(34, 197, 94, 0.16)",
+                  color:
+                    onchainData.regime === "HIGH_VOL"
+                      ? "#fca5a5"
+                      : onchainData.regime === "ELEVATED"
+                        ? "#fcd34d"
+                        : "#86efac",
+                  border: "1px solid rgba(255,255,255,0.12)",
+                }}
+              >
+                REGIME: {onchainData.regime}
+              </span>
+              <span style={{ fontSize: "0.78rem", color: "var(--muted)", fontFamily: "ui-monospace, monospace" }}>
+                Mint: {onchainData.asset.solanaMint}
+              </span>
+              {onchainData.asset.topPoolName && (
+                <span style={{ fontSize: "0.78rem", color: "#cbd5e1" }}>
+                  Top Pool: <strong>{onchainData.asset.topPoolName}</strong>
+                </span>
+              )}
+            </div>
+            <div style={{ fontSize: "0.75rem", color: "var(--muted)" }}>
+              {onchainData.cached ? "10m SWR Cache HIT" : "Live On-Chain Scan"} •{" "}
+              {onchainData.llmInvoked ? "Gemini Attribution Active" : "Deterministic Guard (0 LLM Tokens)"}
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(145px, 1fr))",
+              gap: "10px",
+            }}
+          >
+            <div>
+              <div style={{ fontSize: "0.72rem", color: "var(--muted)" }}>On-Chain Spot</div>
+              <div className="tabular" style={{ fontSize: "1.15rem", fontWeight: 700 }}>
+                {formatUsd(onchainData.asset.priceUsd)}
+              </div>
+            </div>
+            <div>
+              <div style={{ fontSize: "0.72rem", color: "var(--muted)" }}>Market Cap / FDV</div>
+              <div className="tabular" style={{ fontSize: "1.15rem", fontWeight: 700 }}>
+                {formatUsd(onchainData.asset.marketCapUsd ?? onchainData.asset.fdvUsd)}
+              </div>
+            </div>
+            <div>
+              <div style={{ fontSize: "0.72rem", color: "var(--muted)" }}>24h DEX Volume</div>
+              <div className="tabular" style={{ fontSize: "1.15rem", fontWeight: 700 }}>
+                {formatUsd(onchainData.asset.volume24hUsd)}
+              </div>
+            </div>
+            <div>
+              <div style={{ fontSize: "0.72rem", color: "var(--muted)" }}>1h / 24h Move</div>
+              <div className="tabular" style={{ fontSize: "1.05rem", fontWeight: 700 }}>
+                <span style={{ color: (onchainData.asset.change1hPct ?? 0) >= 0 ? "var(--green)" : "var(--red)" }}>
+                  {formatPct(onchainData.asset.change1hPct)}
+                </span>{" "}
+                /{" "}
+                <span style={{ color: (onchainData.asset.change24hPct ?? 0) >= 0 ? "var(--green)" : "var(--red)" }}>
+                  {formatPct(onchainData.asset.change24hPct)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <p style={{ fontSize: "0.86rem", color: "#cbd5e1", lineHeight: 1.5 }}>
+            {onchainData.summaryNote}
+          </p>
+        </section>
+      )}
 
       {error && (
         <div

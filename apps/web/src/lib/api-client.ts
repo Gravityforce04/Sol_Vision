@@ -1,6 +1,7 @@
 import type {
   AttributedAnomaly,
   CrossAssetDecouplingEvent,
+  DerivedVolatilityProfile,
   GlobalMarketRegime,
   MarketSnapshot,
   NewsWithTokenImpact,
@@ -20,6 +21,33 @@ export const API_BASE = (
 export interface ScreenerAssetRow extends WatchlistAsset {
   market: MarketSnapshot | null;
   latestAttribution: AttributedAnomaly | null;
+  volatilityProfile?: DerivedVolatilityProfile;
+}
+
+export interface OnchainSolanaAnalysisResponse {
+  attribution: string;
+  analyticsScope: "derived_volatility_analytics";
+  redistributionNotice: string;
+  mode: "onchain_lazy_lookup";
+  cached: boolean;
+  analyzedAt: string;
+  regime: "NORMAL" | "ELEVATED" | "HIGH_VOL";
+  llmInvoked: boolean;
+  asset: WatchlistAsset & {
+    topPoolAddress: string | null;
+    topPoolName: string | null;
+    imageUrl?: string;
+    priceUsd: number;
+    marketCapUsd?: number;
+    fdvUsd?: number;
+    volume24hUsd: number;
+    change1hPct?: number;
+    change24hPct?: number;
+  };
+  stats: RollingVolatilityStats | null;
+  candles: OhlcvCandle[];
+  anomalies: AttributedAnomaly[];
+  summaryNote: string;
 }
 
 export interface ScreenerResponse {

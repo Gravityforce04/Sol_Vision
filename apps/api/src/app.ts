@@ -10,8 +10,10 @@ import { radarRoutes } from "./routes/radar.js";
 import { portfolioRoutes } from "./routes/portfolio.js";
 import { webhookRoutes } from "./routes/webhooks.js";
 import { newsRoutes } from "./routes/news.js";
+import { analyzeRoutes } from "./routes/analyze.js";
 import { getAppContext } from "./services/context.js";
 import { getVolatilityPoller } from "./services/poller.js";
+import { DERIVED_ANALYTICS_HEADER_VALUE } from "./utils/analytics-enrichment.js";
 
 export function createApp() {
   const app = new Hono();
@@ -26,6 +28,12 @@ export function createApp() {
   );
 
   app.use("/api/*", createIpRateLimiter());
+
+  // CoinGecko Terms Compliance: mark all API responses as derived volatility analytics
+  app.use("/api/*", async (c, next) => {
+    await next();
+    c.header("X-Data-Source", DERIVED_ANALYTICS_HEADER_VALUE);
+  });
 
   app.get("/health", async (c) => {
     const ctx = getAppContext();
@@ -52,6 +60,7 @@ export function createApp() {
   app.route("/api/v1/solana", portfolioRoutes);
   app.route("/api/v1/webhooks", webhookRoutes);
   app.route("/api/v1/news", newsRoutes);
+  app.route("/api/v1/analyze", analyzeRoutes);
 
   return app;
 }
