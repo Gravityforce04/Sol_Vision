@@ -104,3 +104,12 @@ CREATE TABLE IF NOT EXISTS market_snapshots (
   market_cap_usd REAL,
   updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS rwa_closes (
+  asset_id TEXT PRIMARY KEY,
+  symbol TEXT NOT NULL,
+  subtype TEXT NOT NULL,
+  close_price REAL NOT NULL,
+  session_label TEXT NOT NULL,
+  recorded_at TEXT NOT NULL
+);

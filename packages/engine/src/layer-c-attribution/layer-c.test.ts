@@ -8,7 +8,12 @@ import type {
 } from "@cvae/shared";
 import { matchEntitiesInText } from "../layer-b-catalysts/news-provider.js";
 import { deduplicateCatalystEvents } from "../layer-b-catalysts/aggregator.js";
+import {
+  evaluateRwaDepeg,
+  getRwaMarketSession,
+} from "../layer-a-volatility/rwa-market-hours.js";
 import { attributeVolatilityAnomaly } from "./attributor.js";
+import { calculateDeterministicConfidence } from "./confidence.js";
 import { deduplicateAttributedAnomalies } from "./dedup.js";
 import { detectCrossAssetDecouplings } from "./decoupling.js";
 import { computeVolatilityDna } from "./dna.js";
@@ -178,7 +183,11 @@ describe("Layer B & C: Entity Matching, Attribution, Decoupling Radar & DNA", ()
     });
 
     assert.equal(result.primaryCatalystTag, "CHAIN_UPGRADE");
-    assert.equal(result.confidenceScore, 91);
+    // Deterministic confidence replaces LLM-guessed 91: Tier 1 (35) + <=30m (25) + signal (23) + exact asset (15) = 98
+    assert.ok(result.confidenceScore >= 85 && result.confidenceScore <= 100);
+    assert.ok(result.confidenceBreakdown);
+    assert.equal(result.confidenceBreakdown.sourceAuthority, 35);
+    assert.equal(result.confidenceBreakdown.temporalProximity, 25);
     assert.equal(result.sources.length, 1);
     assert.equal(result.modelUsed, "gemini-3.5-flash-lite-mock");
   });
@@ -416,5 +425,91 @@ describe("Layer B & C: Entity Matching, Attribution, Decoupling Radar & DNA", ()
     assert.equal(result.length, 2);
     assert.ok(result.some((r) => r.anomaly.id === "beta-2"));
     assert.ok(result.some((r) => r.anomaly.id === "sol-upgrade-1"));
+  });
+
+  it("detects RWA US-equity and 24x5 gold market sessions and tags off-hours de-pegs", async () => {
+    // Saturday 19:00 UTC = Saturday 14:00 ET (US Equity & Gold both closed)
+    const saturday = new Date("2026-12-12T19:00:00Z");
+    assert.equal(getRwaMarketSession("US_EQUITY", saturday), "US_EQUITY_CLOSED");
+    assert.equal(getRwaMarketSession("COMMODITY_GOLD", saturday), "GOLD_WEEKEND_CLOSED");
+
+    // Monday 15:30 UTC = Monday 10:30 ET (US Equity regular hours)
+    const mondayMorning = new Date("2026-12-14T15:30:00Z");
+    assert.equal(getRwaMarketSession("US_EQUITY", mondayMorning), "US_EQUITY_REGULAR");
+    assert.equal(getRwaMarketSession("COMMODITY_GOLD", mondayMorning), "GOLD_24X5_OPEN");
+
+    // Direct evaluateRwaDepeg test: NVDAx drops -4.2% on Saturday vs $140 Friday close with no news
+    const depeg = evaluateRwaDepeg({
+      symbol: "NVDAx",
+      subtype: "US_EQUITY",
+      onchainPrice: 134.12,
+      referenceClosePrice: 140,
+      onchainMovePct: -4.2,
+      hasBreakingNews: false,
+      now: saturday,
+    });
+    assert.equal(depeg.isDepegAnomaly, true);
+    assert.equal(depeg.session, "US_EQUITY_CLOSED");
+    assert.equal(depeg.depegPct, -4.2);
+
+    // End-to-end Layer C attribution on tokenized_rwa produces RWA_WEEKEND_DEPEG with 0 LLM calls
+    const rwaAttr = await attributeVolatilityAnomaly({
+      anomaly: makeAnomaly({
+        id: "nvdax-weekend-1",
+        assetId: "nvdax",
+        symbol: "NVDAx",
+        priceUsd: 134.12,
+        returnPct: -4.2,
+        direction: "down",
+        zScore: -3.1,
+        timestampMs: saturday.getTime(),
+        detectedAt: saturday.toISOString(),
+      }),
+      chain: "solana",
+      catalystEvents: [],
+      assetCategory: "tokenized_rwa",
+      rwaSubtype: "US_EQUITY",
+      rwaReferenceClosePrice: 140,
+      now: saturday,
+    });
+    assert.equal(rwaAttr.primaryCatalystTag, "RWA_WEEKEND_DEPEG");
+    assert.equal(rwaAttr.modelUsed, "rwa-session-deterministic");
+    assert.ok(rwaAttr.confidenceScore >= 80);
+  });
+
+  it("calculates deterministic calibrated confidence scores and penalizes weak single RSS hits", () => {
+    const t0 = new Date("2026-12-10T12:00:00Z");
+
+    // Strong Tier 1 (Helius/GitHub) within 15m + 2 corroborating sources
+    const strong = calculateDeterministicConfidence({
+      sourceTier: 1,
+      corroboratingSourceCount: 2,
+      eventDetectedAt: t0,
+      catalystPublishedAt: new Date(t0.getTime() - 15 * 60_000),
+      zScore: 3.5,
+      volumeMultiple: 3.8,
+      betaAdjustedDivergence: 6.2,
+      entityMatchType: "EXACT_ASSET",
+      llmAlignmentFlag: "STRONG",
+    });
+    assert.ok(strong.score >= 90);
+    assert.equal(strong.meetsWebhookThreshold, true);
+    assert.equal(strong.breakdown.corroborationBonus, 6);
+
+    // Weak single Tier 3 RSS > 2h old with WEAK alignment -> heavily penalized
+    const weak = calculateDeterministicConfidence({
+      sourceTier: 3,
+      corroboratingSourceCount: 1,
+      eventDetectedAt: t0,
+      catalystPublishedAt: new Date(t0.getTime() - 150 * 60_000),
+      zScore: 2.1,
+      volumeMultiple: 1.4,
+      betaAdjustedDivergence: 0.8,
+      entityMatchType: "MACRO_WIDE",
+      llmAlignmentFlag: "WEAK",
+    });
+    assert.ok(weak.score < 30);
+    assert.equal(weak.meetsWebhookThreshold, false);
+    assert.equal(weak.breakdown.penalty, 40);
   });
 });

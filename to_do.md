@@ -25,21 +25,15 @@
 - [x] State explicitly in `README.md` and `/api-reference` that the API serves derived volatility analytics, not raw market data redistribution.
 
 ### Task 3 — Tokenized RWA Weekend / Off-Hours De-Peg Detector
-- [ ] Add `isUsMarketOpen(utcDate: Date): boolean` helper (Mon–Fri, 09:30–16:00 `America/New_York`).
-- [ ] Store `last_friday_close_price` for tokenized equity RWAs (`NVDAx`, `TSLAx`, `SPYx`) every Friday at US market close (20:00/21:00 UTC).
-- [ ] When `!isUsMarketOpen(now)` and an RWA diverges $> 2.5\%$ from Friday close without a verified corporate/macro headline, deterministically assign `RWA_WEEKEND_DEPEG` with off-hours liquidity explanation.
+- [x] Add `isUsMarketOpen(utcDate: Date): boolean` & `getRwaMarketSession()` helpers (US equities Mon–Fri Regular/Extended/Closed + Gold 24/5 vs Weekend Closed in `America/New_York`).
+- [x] Store `rwa_closes` reference close prices for tokenized RWAs (`NVDAx`, `TSLAx`, `SPYx`, `PAXG`, `XAUT`) while underlying TradFi markets are open (freezing Friday close when closed).
+- [x] Deterministically assign `RWA_WEEKEND_DEPEG` when TradFi markets are closed with off-hours move/de-peg (or $\ge 3\%$ open-hours DEX spread) and no verified Tier 1/2 breaking news.
 
 ### Task 4 — Deterministic Confidence Calibration & Cross-Source Corroboration
-- [ ] Enforce deterministic Layer B pre-filter: candidate events must match asset ticker/protocol/sector and fall strictly inside `[T - 2h, T + 30m]` before calling Gemini.
-- [ ] Implement cross-source corroboration across CoinGecko News, RSS, GitHub, and Helius (boost when $\ge 2$ independent sources confirm; cap `< 60%` or assign `MARKET_BETA` on single weak RSS hit during broad market moves).
-- [ ] Replace LLM-invented confidence scores with the deterministic 0–100 formula:
-  $$\text{Confidence} = 100 \times \left(0.35 \cdot S_{\text{source}} + 0.30 \cdot S_{\text{time}} + 0.20 \cdot S_{\text{beta}} + 0.15 \cdot S_{\text{corroboration}}\right)$$
-  - $S_{\text{source}}$: Helius RPC / GitHub Release = `1.0`, CoinGecko News = `0.8`, Macro RSS = `0.6`
-  - $S_{\text{time}}$: `1.0` ($\le 30\text{m}$), `0.7` ($\le 2\text{h}$), `0.4` ($> 2\text{h}$)
-  - $S_{\text{beta}}$: `1.0` ($|Z_{\text{res}}| > 2.5$), else `0.5`
-  - $S_{\text{corroboration}}$: `1.0` ($\ge 2$ independent sources), `0.4` (single source)
-- [ ] Enforce Discord/Telegram webhook dispatch only when $\text{Confidence} \ge 80$.
-- [ ] Document the exact confidence formula in `README.md` and `/api-reference`.
+- [x] Enforce deterministic Layer B pre-filter and cross-source corroboration guard (preventing single weak RSS hits from overriding broad `MARKET_BETA`).
+- [x] Replace LLM-invented confidence scores with the 6-pillar deterministic 0–100 scorer (`Source Authority 35 + Temporal Proximity 25 + Signal Strength 25 + Entity Precision 15 + Corroboration Bonus 10 − Anti-Hallucination Penalties`).
+- [x] Enforce Discord/Telegram webhook dispatch only when calibrated $\text{Confidence} \ge 80$.
+- [x] Document the exact confidence scoring & RWA de-peg working mechanisms in plain English in `details.md`, `README.md`, and `/api-reference`.
 
 ### Task 5 — Supabase PostgreSQL Migration & Render Keep-Alive
 - [ ] Provision free Supabase PostgreSQL project and configure `DATABASE_URL` in Render.

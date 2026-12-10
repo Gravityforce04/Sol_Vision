@@ -15,8 +15,9 @@ export function buildAttributionPrompt(
     "STRICT RULES:",
     "1. Never invent or hallucinate catalysts that are not present in the provided candidate list.",
     "2. If divergence.isIdiosyncratic is false and no strong asset-specific event exists, classify as MARKET_BETA.",
-    "3. If no candidate event convincingly explains the move, classify as UNATTRIBUTED with confidenceScore <= 45.",
-    "4. Output strictly valid JSON matching the LlmAttributionOutput schema with a concise 1-sentence explanation.",
+    "3. If no candidate event convincingly explains the move, classify as UNATTRIBUTED with llmAlignmentFlag='WEAK'.",
+    "4. Set llmAlignmentFlag to 'STRONG', 'PARTIAL', or 'WEAK' based on how directly the chosen catalyst explains the move direction and magnitude (SolVision computes the final confidence score deterministically).",
+    "5. Output strictly valid JSON matching the LlmAttributionOutput schema with a concise 1-sentence explanation.",
   ].join("\n");
 
   const payload = {

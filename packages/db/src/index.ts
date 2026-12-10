@@ -33,6 +33,22 @@ export interface AttributionRepository {
   ): Promise<OhlcvCandle[]>;
   saveMarketSnapshots?(snapshots: MarketSnapshot[]): Promise<void>;
   listMarketSnapshots?(): Promise<MarketSnapshot[]>;
+  saveRwaReferenceClose?(entry: {
+    assetId: string;
+    symbol: string;
+    subtype: string;
+    closePrice: number;
+    sessionLabel: string;
+    recordedAt: string;
+  }): Promise<void>;
+  getRwaReferenceClose?(assetId: string): Promise<{
+    assetId: string;
+    symbol: string;
+    subtype: string;
+    closePrice: number;
+    sessionLabel: string;
+    recordedAt: string;
+  } | null>;
   getVolatilityDna?(assetId: string): Promise<VolatilityDnaProfile | null>;
 }
 

@@ -9,6 +9,10 @@ export const LlmAttributionOutputSchema = z.object({
   primaryCatalystTag: z.enum(CATALYST_TAGS),
   secondaryTags: z.array(z.enum(CATALYST_TAGS)).max(2).default([]),
   confidenceScore: z.number().int().min(0).max(100),
+  llmAlignmentFlag: z
+    .enum(["STRONG", "PARTIAL", "WEAK"])
+    .default("STRONG")
+    .describe("How strongly the candidate catalyst explains the move direction and magnitude."),
   explanation: z
     .string()
     .min(12)

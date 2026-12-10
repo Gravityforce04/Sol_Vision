@@ -441,6 +441,70 @@ export class SqliteAttributionRepository implements AttributionRepository {
       updatedAt: r.updated_at,
     }));
   }
+
+  async saveRwaReferenceClose(entry: {
+    assetId: string;
+    symbol: string;
+    subtype: string;
+    closePrice: number;
+    sessionLabel: string;
+    recordedAt: string;
+  }): Promise<void> {
+    this.db
+      .prepare(
+        `INSERT INTO rwa_closes (asset_id, symbol, subtype, close_price, session_label, recorded_at)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(asset_id) DO UPDATE SET
+           symbol = excluded.symbol,
+           subtype = excluded.subtype,
+           close_price = excluded.close_price,
+           session_label = excluded.session_label,
+           recorded_at = excluded.recorded_at`,
+      )
+      .run(
+        entry.assetId,
+        entry.symbol,
+        entry.subtype,
+        entry.closePrice,
+        entry.sessionLabel,
+        entry.recordedAt,
+      );
+  }
+
+  async getRwaReferenceClose(assetId: string): Promise<{
+    assetId: string;
+    symbol: string;
+    subtype: string;
+    closePrice: number;
+    sessionLabel: string;
+    recordedAt: string;
+  } | null> {
+    const row = this.db
+      .prepare(
+        `SELECT asset_id, symbol, subtype, close_price, session_label, recorded_at
+         FROM rwa_closes WHERE asset_id = ?`,
+      )
+      .get(assetId) as unknown as
+      | {
+          asset_id: string;
+          symbol: string;
+          subtype: string;
+          close_price: number;
+          session_label: string;
+          recorded_at: string;
+        }
+      | undefined;
+
+    if (!row) return null;
+    return {
+      assetId: row.asset_id,
+      symbol: row.symbol,
+      subtype: row.subtype,
+      closePrice: row.close_price,
+      sessionLabel: row.session_label,
+      recordedAt: row.recorded_at,
+    };
+  }
 }
 
 /**

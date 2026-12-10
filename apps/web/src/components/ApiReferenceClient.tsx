@@ -669,8 +669,10 @@ export function ApiReferenceClient() {
             <strong>derived volatility analytics</strong> (<code>z_score</code>,{" "}
             <code>realized_vol</code>, <code>beta_residual</code>, <code>is_anomaly</code>,{" "}
             <code>attributed_catalyst_id</code>) with header{" "}
-            <code>X-Data-Source: Derived analytics powered by CoinGecko API</code> — never raw
-            market data redistribution.
+            <code>X-Data-Source: Derived analytics powered by CoinGecko API</code>. Attribution
+            confidence scores (0–100) are calculated deterministically (Source Tier 35 + Timing 25 +
+            Signal 25 + Precision 15 + Corroboration +10 − Penalties), with automated{" "}
+            <code>RWA_WEEKEND_DEPEG</code> session guards for tokenized US equities &amp; gold.
           </p>
         </div>
 

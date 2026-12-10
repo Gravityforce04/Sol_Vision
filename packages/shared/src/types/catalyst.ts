@@ -4,6 +4,7 @@ export const CATALYST_TAGS = [
   "WHALE_EXIT",
   "CHAIN_UPGRADE",
   "MACRO_MILESTONE",
+  "RWA_WEEKEND_DEPEG",
   "MARKET_BETA",
   "UNATTRIBUTED",
 ] as const;
@@ -24,7 +25,7 @@ export type CatalystSourceType =
 
 export interface RawCatalystEvent {
   id: string;
-  category: Exclude<CatalystTag, "MARKET_BETA" | "UNATTRIBUTED">;
+  category: Exclude<CatalystTag, "MARKET_BETA" | "UNATTRIBUTED" | "RWA_WEEKEND_DEPEG">;
   sourceType: CatalystSourceType;
   sourceName: string;
   sourceUrl?: string;
@@ -45,7 +46,7 @@ export interface UpcomingRiskEvent {
   id: string;
   title: string;
   summary: string;
-  category: Exclude<CatalystTag, "MARKET_BETA" | "UNATTRIBUTED">;
+  category: Exclude<CatalystTag, "MARKET_BETA" | "UNATTRIBUTED" | "RWA_WEEKEND_DEPEG">;
   chain: string;
   assetIds: string[];
   scheduledAt: string;

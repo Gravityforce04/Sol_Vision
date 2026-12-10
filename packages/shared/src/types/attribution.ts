@@ -8,14 +8,25 @@ export interface AttributionSourceLink {
   occurredAt: string;
 }
 
+export interface ConfidenceBreakdown {
+  sourceAuthority: number;
+  temporalProximity: number;
+  signalStrength: number;
+  entityPrecision: number;
+  corroborationBonus: number;
+  penalty: number;
+}
+
 export interface AttributionResult {
   eventId: string;
   assetId: string;
   symbol: string;
   primaryCatalystTag: CatalystTag;
   secondaryTags: CatalystTag[];
-  /** Confidence score from 0 to 100 based on time proximity, source authority, and volume confirmation */
+  /** Deterministic confidence score from 0 to 100 based on source tier, timing, signal strength, precision & corroboration */
   confidenceScore: number;
+  /** Optional transparent breakdown of how the deterministic confidence score was calculated */
+  confidenceBreakdown?: ConfidenceBreakdown;
   /** Grounded 1-sentence explanation strictly backed by retrieved Layer B events */
   explanation: string;
   isMarketBeta: boolean;

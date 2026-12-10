@@ -1,6 +1,8 @@
 import {
   attributeVolatilityAnomaly,
   detectVolatilityAnomaly,
+  getRwaMarketSession,
+  getRwaSubtype,
 } from "@cvae/engine";
 import type {
   OhlcvCandle,
@@ -54,6 +56,33 @@ export class VolatilityPoller {
     }));
     await this.ctx.repo.saveMarketSnapshots(normalized);
     this.lastSyncedAt = new Date().toISOString();
+
+    // Persist last TradFi open-session reference close price for tokenized RWAs
+    // (automatically freezes Friday's closing price once US equity / 24x5 gold markets close)
+    const now = new Date();
+    const assetById = new Map(this.ctx.watchlist.map((a) => [a.id, a]));
+    for (const snap of normalized) {
+      const asset = assetById.get(snap.assetId);
+      if (!asset || asset.category !== "tokenized_rwa" || snap.priceUsd <= 0) {
+        continue;
+      }
+      const subtype = getRwaSubtype(asset);
+      const session = getRwaMarketSession(subtype, now);
+      const isMarketOpen =
+        session !== "US_EQUITY_CLOSED" && session !== "GOLD_WEEKEND_CLOSED";
+      const existingClose = await this.ctx.repo.getRwaReferenceClose(asset.id);
+      if (isMarketOpen || !existingClose) {
+        await this.ctx.repo.saveRwaReferenceClose({
+          assetId: asset.id,
+          symbol: asset.symbol,
+          subtype,
+          closePrice: snap.priceUsd,
+          sessionLabel: session,
+          recordedAt: now.toISOString(),
+        });
+      }
+    }
+
     return normalized.length;
   }
 
@@ -168,11 +197,21 @@ export class VolatilityPoller {
         }
 
         if (anomaly) {
+          const rwaSubtype =
+            asset.category === "tokenized_rwa" ? getRwaSubtype(asset) : undefined;
+          const rwaClose =
+            asset.category === "tokenized_rwa"
+              ? await this.ctx.repo.getRwaReferenceClose(asset.id)
+              : null;
+
           const attribution = await attributeVolatilityAnomaly({
             anomaly,
             chain: asset.chain,
             catalystEvents: liveCatalysts,
             llm: this.ctx.llm,
+            assetCategory: asset.category,
+            rwaSubtype,
+            rwaReferenceClosePrice: rwaClose?.closePrice ?? null,
           });
           const saved = { anomaly, attribution };
           await this.ctx.repo.saveAttributedAnomaly(saved);

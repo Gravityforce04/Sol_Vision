@@ -62,6 +62,25 @@ A native stdio MCP server allowing Claude Desktop, Cursor, and autonomous Solana
 3. **Layer C — Grounded Attribution & Anti-Hallucination Guards:**
    Matches anomalies against catalysts inside an adaptive event window and calls **Gemini (`gemini-3.5-flash-lite`)** with strict schema validation. If a move tracks broad beta without asset-specific news, it is deterministically labeled `MARKET_BETA`; if no verified catalyst exists, it returns `UNATTRIBUTED` rather than inventing a narrative. Repeated attributions for the same story/asset/direction are collapsed automatically.
 
+### 3.1 How the RWA Off-Hours & Weekend De-Peg Detector Works (Plain English)
+Tokenized US stocks (`NVDAx`, `TSLAx`, `SPYx`) and tokenized gold (`PAXG`, `XAUT`) trade 24/7 on Solana DEXs, even when Wall Street and global gold desks are closed for the night or weekend. Because order books are thinner after hours, a single large swap can swing a tokenized stock by 3–5% with zero real corporate news.
+
+SolVision prevents false "mystery news" alerts in three simple steps:
+1. **Checks the Real-World Market Clock (New York Time):** For US equities, SolVision tracks Regular hours (Mon–Fri 09:30–16:00 ET), Extended pre/after-hours (04:00–09:30 & 16:00–20:00 ET), and Closed hours (nights & weekends). For gold, it tracks 24/5 market hours (Sun 18:00 ET – Fri 17:00 ET) versus Weekend Closed.
+2. **Remembers the Last TradFi Closing Price:** While traditional markets are open, SolVision automatically saves each RWA token's latest open-session price (freezing Friday's closing price once markets shut).
+3. **Flags Liquidity De-Pegs Deterministically:**
+   - **Markets Closed:** If an RWA swings $\ge 3.5\%$ or drifts $\ge 2.0\%$ away from Friday's close while Wall Street/gold is closed—and no verified breaking news landed within $\pm 2$ hours—SolVision skips the AI call and tags it **`RWA_WEEKEND_DEPEG`** (thin off-hours DEX liquidity).
+   - **Markets Open:** Even during open hours, if an on-chain RWA drifts $\ge 3.0\%$ away from its TradFi reference without breaking news, SolVision flags an on-chain DEX liquidity imbalance or arbitrage lag.
+
+### 3.2 How the Deterministic Confidence Score Works (Plain English)
+AI models tend to be overconfident—often guessing "85–90% confident" even on weak rumors. Instead of letting Gemini invent its own confidence number, SolVision calculates every **0–100% confidence score** transparently using six objective checks:
+1. **Source Reliability (up to 35 pts):** Direct on-chain proof or official releases (Helius RPC, GitHub validator releases, on-chain DEX pools) earn **35 pts**; curated crypto feeds (CoinGecko News, DeFiLlama, CryptoPanic) earn **25 pts**; general RSS blogs earn **14 pts**.
+2. **Timing Closeness (up to 25 pts):** A catalyst published within **30 minutes** of the price spike earns the full **25 pts**, tapering down to **19 pts** ($\le 90$ min), **12 pts** ($\le 3$ hrs), **5 pts** ($\le 6$ hrs), and **0 pts** beyond 6 hours.
+3. **Move Strength (up to 25 pts):** Bigger price shocks ($|Z|$-score), heavier volume surges vs. the 7-day average, and stronger divergence away from Bitcoin/Solana earn higher points.
+4. **Asset Match Precision (up to 15 pts):** News naming the exact token (e.g., `SOL`) earns **15 pts**; ecosystem-wide news earns **9 pts**; broad macro headlines earn **5 pts**.
+5. **Cross-Platform Confirmation (+0 to +10 bonus):** When **2 independent platforms** report the same catalyst, the score gains **+6 pts**; **3+ platforms** earn **+10 pts**.
+6. **Anti-Hallucination Penalties:** If Gemini flags the match as `PARTIAL` (**-10 pts**) or `WEAK` (**-25 pts**), or if a lone uncorroborated RSS blog is over 90 minutes old (**-15 pts**), points are deducted automatically. Discord/Telegram alert webhooks fire **only when the calibrated score reaches $\ge 80$**.
+
 ---
 
 ## 4. Curated 30-Asset Universe

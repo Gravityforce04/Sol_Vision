@@ -1,9 +1,19 @@
 import {
   LlmAttributionOutputSchema,
   type AnomalyEvent,
+  type AssetCategory,
   type AttributionResult,
   type RawCatalystEvent,
 } from "@cvae/shared";
+import {
+  evaluateRwaDepeg,
+  type RwaSubtype,
+} from "../layer-a-volatility/rwa-market-hours.js";
+import {
+  calculateDeterministicConfidence,
+  classifySourceTier,
+  countCorroboratingSources,
+} from "./confidence.js";
 import { buildAttributionPrompt } from "./prompt.js";
 import {
   filterAndRankCatalystWindow,
@@ -20,18 +30,46 @@ export interface AttributeAnomalyParams {
   chain: string;
   catalystEvents: RawCatalystEvent[];
   llm?: LlmAdapter;
+  /** Optional asset metadata for RWA off-hours / weekend de-peg detection */
+  assetCategory?: AssetCategory;
+  rwaSubtype?: RwaSubtype;
+  rwaReferenceClosePrice?: number | null;
+  now?: Date;
+}
+
+function classifyEntityMatchType(
+  event: RawCatalystEvent,
+  assetId: string,
+  chain: string,
+): "EXACT_ASSET" | "ECOSYSTEM_THEME" | "MACRO_WIDE" {
+  if (event.assetIds.includes(assetId)) return "EXACT_ASSET";
+  if (event.chain && event.chain !== "global" && event.chain === chain) {
+    return "ECOSYSTEM_THEME";
+  }
+  return "MACRO_WIDE";
 }
 
 /**
  * Layer C: The Attribution Engine (Pairing "What" + "Why").
- * 1. Applies beta-adjusted filtering when the move is purely broad-market beta.
- * 2. Pulls candidate Layer B events in [T - 2h, T + 30m].
- * 3. Runs grounded LLM classification with strict Zod schema validation (or deterministic fallback).
+ * 1. Checks RWA TradFi market-hours / weekend de-peg condition deterministically (Task 3).
+ * 2. Pulls and pre-filters candidate Layer B events inside the adaptive event window.
+ * 3. Applies beta-adjusted + cross-source corroboration anti-hallucination guards.
+ * 4. Runs grounded LLM classification with strict Zod validation + Deterministic Confidence Scoring (Task 4).
  */
 export async function attributeVolatilityAnomaly(
   params: AttributeAnomalyParams,
 ): Promise<AttributionResult> {
-  const { anomaly, chain, catalystEvents, llm } = params;
+  const {
+    anomaly,
+    chain,
+    catalystEvents,
+    llm,
+    assetCategory,
+    rwaSubtype,
+    rwaReferenceClosePrice = null,
+    now,
+  } = params;
+  const nowDate = now ?? new Date(anomaly.timestampMs);
   const nowIso = new Date().toISOString();
 
   const ranked = filterAndRankCatalystWindow({
@@ -42,8 +80,60 @@ export async function attributeVolatilityAnomaly(
     candidates: catalystEvents,
   });
 
-  // Anti-hallucination Rule: If move is pure market beta with no strong idiosyncratic catalyst
-  if (!anomaly.divergence.isIdiosyncratic && ranked.length === 0) {
+  // 1. Task 3: Deterministic RWA Weekend / Off-Hours De-Peg Check (0 LLM tokens)
+  if (assetCategory === "tokenized_rwa") {
+    const hasTier1Or2BreakingNews = ranked.some((c) => {
+      const tier = classifySourceTier(c.event.sourceType);
+      return tier <= 2 && c.deltaMinutes <= 120;
+    });
+
+    const depegEval = evaluateRwaDepeg({
+      symbol: anomaly.symbol,
+      subtype: rwaSubtype ?? "US_EQUITY",
+      onchainPrice: anomaly.priceUsd,
+      referenceClosePrice: rwaReferenceClosePrice,
+      onchainMovePct: anomaly.returnPct,
+      hasBreakingNews: hasTier1Or2BreakingNews,
+      now: nowDate,
+    });
+
+    if (depegEval.isDepegAnomaly && depegEval.reason) {
+      const score = depegEval.depegPct !== null ? 88 : 80;
+      return {
+        eventId: anomaly.id,
+        assetId: anomaly.assetId,
+        symbol: anomaly.symbol,
+        primaryCatalystTag: "RWA_WEEKEND_DEPEG",
+        secondaryTags: [],
+        confidenceScore: score,
+        confidenceBreakdown: {
+          sourceAuthority: 35,
+          temporalProximity: 25,
+          signalStrength: Math.min(25, Math.round(Math.abs(anomaly.zScore) * 6)),
+          entityPrecision: 15,
+          corroborationBonus: depegEval.depegPct !== null ? 6 : 0,
+          penalty: 0,
+        },
+        explanation: depegEval.reason,
+        isMarketBeta: false,
+        sources: [],
+        modelUsed: "rwa-session-deterministic",
+        attributedAt: nowIso,
+      };
+    }
+  }
+
+  // 2. Anti-hallucination Rule: Pure market beta when no credible catalyst exists
+  const hasTier1Or2 = ranked.some(
+    (c) => classifySourceTier(c.event.sourceType) <= 2,
+  );
+  const totalCorroboration = countCorroboratingSources(
+    ranked.map((r) => r.event),
+  );
+  const onlyWeakSingleRss =
+    ranked.length > 0 && !hasTier1Or2 && totalCorroboration < 2;
+
+  if (!anomaly.divergence.isIdiosyncratic && (ranked.length === 0 || onlyWeakSingleRss)) {
     return {
       eventId: anomaly.id,
       assetId: anomaly.assetId,
@@ -59,7 +149,7 @@ export async function attributeVolatilityAnomaly(
     };
   }
 
-  // If no candidate events exist in window, explicitly return UNATTRIBUTED instead of guessing
+  // 3. If no candidate events exist in window, explicitly return UNATTRIBUTED instead of guessing
   if (ranked.length === 0) {
     return {
       eventId: anomaly.id,
@@ -76,21 +166,48 @@ export async function attributeVolatilityAnomaly(
     };
   }
 
-  // Attempt structured LLM attribution when configured
+  // 4. Attempt structured LLM attribution when configured, then override confidence deterministically (Task 4)
   if (llm) {
     try {
       const { system, user } = buildAttributionPrompt(anomaly, ranked);
       const rawJson = await llm.generateJson(system, user);
       const parsed = LlmAttributionOutputSchema.parse(rawJson);
 
-      const matchedSources = ranked
-        .filter((c) => parsed.supportingEventIds.includes(c.event.id))
-        .map((c) => ({
-          title: c.event.title,
-          sourceName: c.event.sourceName,
-          url: c.event.sourceUrl,
-          occurredAt: c.event.occurredAt,
-        }));
+      const matchedCandidates = ranked.filter((c) =>
+        parsed.supportingEventIds.includes(c.event.id),
+      );
+      const lead = matchedCandidates[0] ?? ranked[0]!;
+      const matchedEvents =
+        matchedCandidates.length > 0
+          ? matchedCandidates.map((c) => c.event)
+          : [lead.event];
+
+      const isFallbackTag =
+        parsed.primaryCatalystTag === "UNATTRIBUTED" ||
+        parsed.primaryCatalystTag === "MARKET_BETA";
+
+      const detConf = calculateDeterministicConfidence({
+        sourceTier: classifySourceTier(lead.event.sourceType),
+        corroboratingSourceCount: countCorroboratingSources(matchedEvents),
+        eventDetectedAt: new Date(anomaly.timestampMs),
+        catalystPublishedAt: new Date(lead.event.occurredAt),
+        zScore: anomaly.zScore,
+        volumeMultiple: anomaly.volumeRatioVs7dMa,
+        betaAdjustedDivergence: anomaly.divergence.residualReturnPct,
+        entityMatchType: classifyEntityMatchType(
+          lead.event,
+          anomaly.assetId,
+          chain,
+        ),
+        llmAlignmentFlag: parsed.llmAlignmentFlag,
+      });
+
+      const calibratedScore =
+        parsed.primaryCatalystTag === "UNATTRIBUTED"
+          ? Math.min(45, detConf.score)
+          : isFallbackTag
+            ? Math.max(70, detConf.score)
+            : detConf.score;
 
       return {
         eventId: anomaly.id,
@@ -98,10 +215,16 @@ export async function attributeVolatilityAnomaly(
         symbol: anomaly.symbol,
         primaryCatalystTag: parsed.primaryCatalystTag,
         secondaryTags: parsed.secondaryTags,
-        confidenceScore: parsed.confidenceScore,
+        confidenceScore: calibratedScore,
+        confidenceBreakdown: detConf.breakdown,
         explanation: parsed.explanation,
         isMarketBeta: parsed.primaryCatalystTag === "MARKET_BETA",
-        sources: matchedSources,
+        sources: matchedCandidates.map((c) => ({
+          title: c.event.title,
+          sourceName: c.event.sourceName,
+          url: c.event.sourceUrl,
+          occurredAt: c.event.occurredAt,
+        })),
         modelUsed: llm.modelName,
         attributedAt: nowIso,
       };
@@ -110,20 +233,31 @@ export async function attributeVolatilityAnomaly(
     }
   }
 
-  return buildDeterministicAttribution(anomaly, ranked, nowIso);
+  return buildDeterministicAttribution(anomaly, chain, ranked, nowIso);
 }
 
 function buildDeterministicAttribution(
   anomaly: AnomalyEvent,
+  chain: string,
   ranked: ScoredCandidateEvent[],
   nowIso: string,
 ): AttributionResult {
   const top = ranked[0]!;
-  const volumeBoost = anomaly.volumeRatioVs7dMa >= 3 ? 10 : 0;
-  const confidenceScore = Math.min(
-    95,
-    Math.max(40, Math.round(top.relevanceScore * 75) + volumeBoost),
-  );
+  const sameCategoryEvents = ranked
+    .filter((c) => c.event.category === top.event.category)
+    .map((c) => c.event);
+
+  const detConf = calculateDeterministicConfidence({
+    sourceTier: classifySourceTier(top.event.sourceType),
+    corroboratingSourceCount: countCorroboratingSources(sameCategoryEvents),
+    eventDetectedAt: new Date(anomaly.timestampMs),
+    catalystPublishedAt: new Date(top.event.occurredAt),
+    zScore: anomaly.zScore,
+    volumeMultiple: anomaly.volumeRatioVs7dMa,
+    betaAdjustedDivergence: anomaly.divergence.residualReturnPct,
+    entityMatchType: classifyEntityMatchType(top.event, anomaly.assetId, chain),
+    llmAlignmentFlag: "PARTIAL",
+  });
 
   return {
     eventId: anomaly.id,
@@ -131,7 +265,8 @@ function buildDeterministicAttribution(
     symbol: anomaly.symbol,
     primaryCatalystTag: top.event.category,
     secondaryTags: [],
-    confidenceScore,
+    confidenceScore: detConf.score,
+    confidenceBreakdown: detConf.breakdown,
     explanation: `${anomaly.symbol} moved ${anomaly.returnPct > 0 ? "+" : ""}${anomaly.returnPct}% (${anomaly.zScore}σ) within ${top.deltaMinutes}m of "${top.event.title}" (${top.event.sourceName}).`,
     isMarketBeta: false,
     sources: ranked.slice(0, 3).map((c) => ({

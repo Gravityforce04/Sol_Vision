@@ -45,6 +45,7 @@ The CoinGecko Pro/Analyst API powers market pricing, historical charting, and on
 - **Solana DEX Whale Flows & On-Demand Long-Tail Mint Lookups (`/onchain/pools/megafilter` & `/onchain/networks/solana/tokens/{mint}`):** Detects Solana DEX volume-to-TVL spikes for `WHALE_EXIT` attribution and enables live 10-minute SWR analysis for **any** arbitrary Solana SPL mint via `GET /api/v1/analyze/solana/:mint` (strict 10 RPM limit; Gemini invoked only when $|Z_t| > 2.5$).
 - **Treasuries & News (`/companies/public_treasury/{coin_id}` & `/news`):** Provides institutional treasury context and breaking news combined with thematic RSS feeds and semantic deduplication.
 - **Derived Analytics Compliance (`X-Data-Source`):** SolVision's REST API serves **derived volatility analytics** (`z_score`, `realized_vol`, `beta_residual`, `is_anomaly`, `attributed_catalyst_id` attached to every series/asset) — never raw CoinGecko market data redistribution.
+- **Calibrated Attribution & RWA Market Hours:** Every catalyst confidence score (0–100) is computed deterministically from **Source Tier (35) + Timing Proximity (25) + Signal Strength (25) + Entity Precision (15) + Cross-Platform Corroboration (+10) − Anti-Hallucination Penalties** (webhooks fire at $\ge 80$). Tokenized RWAs (`NVDAx`, `TSLAx`, `SPYx`, `PAXG`, `XAUT`) also check US equity / 24×5 gold trading sessions to tag off-hours DEX spreads as `RWA_WEEKEND_DEPEG`.
 
 ---
 

@@ -65,6 +65,14 @@ export const CATALYST_TAXONOMY: Record<CatalystTag, CatalystTaxonomyMeta> = {
     description:
       "Upcoming protocol upgrades, macro releases (FOMC/CPI), tokenomics burns, and scheduled market-moving catalysts ahead.",
   },
+  RWA_WEEKEND_DEPEG: {
+    tag: "RWA_WEEKEND_DEPEG",
+    label: "RWA Off-Hours / De-Peg",
+    shortLabel: "RWA De-Peg",
+    colorHex: "#eab308",
+    description:
+      "Solana DEX price divergence from TradFi reference close while underlying US equity or gold markets are closed, or abnormal intraday DEX spread.",
+  },
   MARKET_BETA: {
     tag: "MARKET_BETA",
     label: "Market Beta / Macro Correlation",
